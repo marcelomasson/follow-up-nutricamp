@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Follow Up Nutricamp</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    /* cores da marca Nutricamp: gradiente amarelo -> laranja -> vermelho do logo,
+       verde profundo como cor de apoio/sucesso, fundo neutro claro (sem lavado verde) */
+    --verde:#1e5631; --verde-claro:#2e7d32;
+    --amarelo:#ffc933; --laranja:#f5811f; --coral:#e6432c;
+    --gradiente-nutri: linear-gradient(135deg, var(--amarelo), var(--laranja) 55%, var(--coral));
+    --ambar:#f5a623; --vermelho:#c0392b; --azul:#2563eb;
+    --cinza:#6b7280; --cinza-claro:#e6e6e9; --branco:#fff;
+    --fundo:#ffffff; --fundo-alt:#f7f7f8; --fundo-alt2:#f1f2f4;
+    --sombra:0 2px 10px rgba(0,0,0,.06);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:var(--fundo-alt);color:#1f2937;}
+  #app{max-width:960px;margin:0 auto;min-height:100vh;background:var(--fundo);box-shadow:var(--sombra);}
+  /* LOGIN */
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--fundo-alt);}
+  .login-box{background:var(--branco);padding:36px 32px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.09);width:90%;max-width:360px;text-align:center;border-top:4px solid transparent;border-image:var(--gradiente-nutri) 1;}
+  .login-box h1{color:#1f2937;font-size:21px;margin:0 0 4px;letter-spacing:-.01em;}
+  .login-box p{color:var(--cinza);font-size:13px;margin:0 0 20px;}
+  .login-box input{width:100%;padding:11px 12px;margin-bottom:12px;border:1px solid var(--cinza-claro);border-radius:8px;font-size:15px;background:var(--fundo-alt);}
+  .login-box button{width:100%;padding:12px;background:var(--gradiente-nutri);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;}
+  .login-box button:hover{filter:brightness(1.05);}
+  .login-erro{color:var(--vermelho);font-size:13px;margin-top:8px;min-height:16px;}
+  /* HEADER */
+  header{background:var(--branco);color:#1f2937;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--cinza-claro);}
+  header .titulo{font-weight:700;font-size:16.5px;letter-spacing:-.01em;}
+  header .titulo span{opacity:.6;font-weight:400;font-size:12px;display:block;}
+  header .userbox{display:flex;align-items:center;gap:10px;font-size:13px;}
+  header .badge{background:var(--fundo-alt2);color:var(--cinza);padding:3px 9px;border-radius:20px;font-size:11px;text-transform:uppercase;letter-spacing:.03em;}
+  header button{background:var(--fundo-alt2);color:#1f2937;border:none;padding:7px 12px;border-radius:6px;cursor:pointer;font-size:12px;}
+  header button:hover{background:var(--cinza-claro);}
+  /* NAV */
+  nav{display:flex;border-bottom:1px solid var(--cinza-claro);overflow-x:auto;}
+  nav button{flex:1;padding:13px 8px;background:none;border:none;font-size:13.5px;font-weight:600;color:var(--cinza);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;}
+  nav button.ativo{color:var(--coral);border-bottom-color:var(--coral);}
+  .conteudo{padding:18px;}
+  /* SELETOR VENDEDOR */
+  .seletor{margin-bottom:16px;}
+  .seletor select{padding:9px;border-radius:8px;border:1px solid var(--cinza-claro);font-size:14px;width:100%;max-width:320px;}
+  /* CARDS */
+  .card{border:1px solid var(--cinza-claro);border-radius:10px;padding:14px;margin-bottom:12px;background:#fff;}
+  .card h4{margin:0 0 4px;font-size:15px;}
+  .linha{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+  .tag{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600;text-transform:uppercase;}
+  .tag.planejada{background:#dbeafe;color:var(--azul);}
+  .tag.realizada{background:#dcfce7;color:var(--verde-claro);}
+  .tag.cancelada{background:#fee2e2;color:var(--vermelho);}
+  textarea{width:100%;border:1px solid var(--cinza-claro);border-radius:8px;padding:8px;font-size:13.5px;font-family:inherit;min-height:60px;margin-top:6px;resize:vertical;}
+  input[type=text],input[type=date],input[type=time],input[type=tel],select{border:1px solid var(--cinza-claro);border-radius:8px;padding:9px;font-size:14px;background:#fff;}
+  .form-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;background:var(--fundo-alt);padding:12px;border-radius:10px;}
+  .form-row input, .form-row select{flex:1;min-width:120px;}
+  .btn{background:var(--gradiente-nutri);color:#fff;border:none;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:700;}
+  .btn:hover{filter:brightness(1.05);}
+  .btn.secundario{background:var(--fundo-alt2);color:#1f2937;}
+  .btn.pequeno{padding:5px 10px;font-size:12px;}
+  .btn.perigo{background:var(--vermelho);}
+  .vazio{color:var(--cinza);font-size:13.5px;text-align:center;padding:30px 10px;}
+  /* POST-ITS */
+  .postits{padding:14px 18px 0;}
+  .postit{background:#fff8dc;border:1px solid #f5d76e;border-left:5px solid var(--ambar);border-radius:8px;padding:12px 14px;margin-bottom:10px;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.06);}
+  .postit .meta{font-size:11px;color:var(--cinza);margin-bottom:4px;text-transform:uppercase;font-weight:700;}
+  .postit p{margin:0;font-size:14px;white-space:pre-wrap;}
+  .postit button{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--cinza);cursor:pointer;font-size:12px;}
+  .postit.lido{opacity:.55;background:#fafafa;border-color:var(--cinza-claro);border-left-color:var(--cinza);}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--cinza-claro);}
+  th{color:var(--cinza);font-size:11px;text-transform:uppercase;}
+  .msg-ok{background:#dcfce7;color:var(--verde-claro);padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:12px;}
+  .checklist{display:flex;align-items:flex-start;gap:10px;}
+  .checklist input[type=checkbox]{width:18px;height:18px;margin-top:2px;flex-shrink:0;}
+  .concluida{text-decoration:line-through;color:var(--cinza);}
+  footer{text-align:center;color:var(--cinza);font-size:11px;padding:16px;}
+  /* MARCA / LOGO */
+  .marca{display:flex;align-items:center;gap:10px;}
+  .logo-badge{width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .logo-badge svg{width:100%;height:100%;display:block;}
+  .logo-badge.grande{width:60px;height:60px;margin:0 auto 14px;}
+  .logo-nutri-placeholder{border:1px dashed var(--cinza-claro);border-radius:8px;padding:10px 6px;margin-bottom:16px;color:var(--cinza);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;font-weight:700;}
+  /* AGENDA - LAYOUT CALENDARIO */
+  .agenda-layout{display:flex;gap:18px;align-items:flex-start;}
+  .agenda-main{flex:1;min-width:0;}
+  .agenda-sidebar{width:280px;flex-shrink:0;background:var(--fundo-alt);border-radius:12px;padding:14px;}
+  .sidebar-titulo{font-weight:700;color:#1f2937;margin-bottom:10px;font-size:14px;display:flex;align-items:center;gap:6px;}
+  .badge-contagem{background:var(--coral);color:#fff;border-radius:20px;font-size:10.5px;padding:1px 7px;}
+  .semana-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+  .semana-label{font-weight:700;color:#1f2937;font-size:14px;flex:1;text-align:center;min-width:150px;text-transform:capitalize;}
+  /* Legenda / seletor de vendedoras (substitui o antigo dropdown "Vendedor(a)") */
+  .legenda-vendedores{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+  .pill-vendedor{display:flex;align-items:center;gap:6px;border:1px solid var(--cinza-claro);background:#fff;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--cinza);cursor:pointer;}
+  .pill-vendedor .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .pill-vendedor.ativo{color:#1f2937;border-color:#c9c9cc;background:#f9fafb;}
+  /* Grade do mês (visão tipo Google Agenda "Mês") */
+  .grade-mes{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--cinza-claro);border:1px solid var(--cinza-claro);border-radius:10px;overflow:hidden;}
+  .dia-semana-label{background:var(--fundo-alt);text-align:center;font-size:10px;font-weight:700;color:var(--cinza);padding:6px 0;text-transform:uppercase;letter-spacing:.03em;}
+  .dia-mes{background:#fff;min-height:58px;padding:6px;cursor:pointer;position:relative;transition:background .1s;}
+  .dia-mes:hover{background:#f7f7f8;}
+  .dia-mes.fora-mes{background:#fbfbfb;}
+  .dia-mes.fora-mes .dia-mes-num{color:#cfcfd2;}
+  .dia-mes.hoje{background:#fff6e6;}
+  .dia-mes.selecionado{box-shadow:inset 0 0 0 2px var(--laranja);}
+  .dia-mes-num{font-size:12.5px;font-weight:700;color:#1f2937;}
+  .dia-mes-pontos{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:6px;}
+  .ponto{width:7px;height:7px;border-radius:50%;display:inline-block;}
+  .ponto-nota{background:#8b6fd6;}
+  .mais-itens{font-size:9px;color:var(--cinza);font-weight:700;}
+  /* Painel de detalhe do dia selecionado */
+  .dia-detalhe{margin-top:18px;border-top:2px solid var(--fundo-alt);padding-top:14px;}
+  .dia-detalhe-titulo{font-weight:700;font-size:15px;margin-bottom:10px;}
+  .evento-relatorio{font-size:12px;background:var(--fundo-alt);padding:6px;border-radius:6px;margin-top:6px;}
+  /* NOTAS (estilo "notas do Mac") */
+  .nota-chip{background:#f4f0ff;border:1px dashed #c9bdf0;border-radius:6px;font-size:11px;}
+  .nota-chip summary{cursor:pointer;padding:5px 7px;list-style:none;color:#5b3fa8;font-weight:600;}
+  .nota-chip summary::-webkit-details-marker{display:none;}
+  .nota-chip .nota-corpo{padding:0 7px 7px;white-space:pre-wrap;color:#3a2a6e;font-size:11.5px;}
+  .btn-add-dia{background:none;border:1px dashed var(--cinza-claro);color:var(--cinza);border-radius:6px;font-size:11px;padding:4px;cursor:pointer;width:100%;}
+  .btn-add-dia:hover{border-color:var(--laranja);color:var(--laranja);}
+  .nota-form{display:none;flex-direction:column;gap:4px;}
+  .nota-form textarea{min-height:44px;font-size:11.5px;margin:0;}
+  .nota-form button{align-self:flex-end;}
+  #formNovaVisita{display:none;}
+  /* PENDENCIAS por categoria */
+  .categoria-bloco{margin-bottom:20px;}
+  .categoria-titulo{font-weight:700;font-size:13px;color:#fff;background:var(--gradiente-nutri);display:inline-block;padding:4px 12px;border-radius:20px;margin-bottom:10px;text-transform:uppercase;letter-spacing:.03em;}
+  .pendencia-texto{white-space:pre-wrap;font-size:13.5px;}
+  /* RECADOS / LEMBRETES */
+  .lembrete{border:1px solid var(--cinza-claro);border-left:4px solid var(--laranja);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fff;}
+  .lembrete.vencido{border-left-color:var(--vermelho);background:#fff5f5;}
+  .lembrete.feito{opacity:.5;}
+  .lembrete .linha{align-items:flex-start;}
+  .lembrete-texto{white-space:pre-wrap;font-size:13.5px;}
+  .lembrete-data{font-size:11px;color:var(--cinza);font-weight:700;text-transform:uppercase;}
+  .secao-titulo{font-weight:700;font-size:14.5px;color:#1f2937;margin:22px 0 10px;display:flex;align-items:center;gap:6px;}
+  .secao-titulo:first-child{margin-top:0;}
+  details.bloco-opcional{border:1px solid var(--cinza-claro);border-radius:10px;padding:2px 14px;margin-top:6px;}
+  details.bloco-opcional summary{cursor:pointer;padding:10px 0;font-weight:600;font-size:13.5px;color:#1f2937;list-style:none;}
+  details.bloco-opcional summary::-webkit-details-marker{display:none;}
+  details.bloco-opcional summary::before{content:"▸ ";color:var(--laranja);}
+  details.bloco-opcional[open] summary::before{content:"▾ ";}
+  .destinatario-opcoes{display:flex;gap:14px;margin-bottom:10px;font-size:13px;align-items:center;}
+  .destinatario-opcoes label{display:flex;align-items:center;gap:5px;cursor:pointer;}
+  @media(max-width:860px){ .agenda-layout{flex-direction:column;} .agenda-sidebar{width:100%;} }
+  @media(max-width:520px){ header .titulo{font-size:15px;} nav button{font-size:12px;padding:11px 4px;} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const SUPABASE_URL = "https://gteehfawtciovdiivhmi.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd0ZWVoZmF3dGNpb3ZkaWl2aG1pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3MTc4MDEsImV4cCI6MjEwMjI5MzgwMX0._EwXPp4nHRcvCUJuDKM3F59L1JA5BRIlED0o5dvAfNY";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let state = {
+  session: null, perfil: null, view: 'agenda',
+  vendedores: [], selecionado: null, vendedoresVisiveis: [], agendaMes: null, diaSelecionado: null,
+  visitas: [], pendencias: [], recados: [], todosPerfis: [],
+  notas: [], lembretes: [], relatorios: []
+};
+
+const $app = document.getElementById('app');
+
+// Marca provisória inspirada no logo enviado (N + C entrelaçados, gradiente
+// amarelo->laranja->vermelho). Assim que o arquivo oficial do logo chegar
+// (PNG/SVG em anexo, com fundo transparente), é só trocar este SVG por
+// <img src="...">.
+const LOGO_SVG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="gradC" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5811f"/>
+      <stop offset="100%" stop-color="#e6432c"/>
+    </linearGradient>
+    <linearGradient id="gradN" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe066"/>
+      <stop offset="100%" stop-color="#f5811f"/>
+    </linearGradient>
+  </defs>
+  <path d="M78 25 A38 38 0 1 0 78 75" fill="none" stroke="url(#gradC)" stroke-width="16" stroke-linecap="round"/>
+  <path d="M18 12 L46 12 L84 68 L84 88 L56 88 L18 32 Z" fill="url(#gradN)" opacity="0.92"/>
+</svg>`;
+
+function tagStatus(s){ return `<span class="tag ${s}">${s}</span>`; }
+function fmtData(d){ if(!d) return ''; const [y,m,day]=d.split('-'); return `${day}/${m}/${y}`; }
+
+// ---------- HELPERS DE DATA (calendário semanal) ----------
+function domingoDaSemana(d){
+  const dt = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  dt.setDate(dt.getDate() - dt.getDay());
+  return dt;
+}
+function addDias(d,n){ const dt=new Date(d.getFullYear(),d.getMonth(),d.getDate()); dt.setDate(dt.getDate()+n); return dt; }
+function isoLocal(d){ const y=d.getFullYear(); const m=String(d.getMonth()+1).padStart(2,'0'); const day=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`; }
+function fmtDiaHeader(d){ return d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','').toUpperCase(); }
+function fmtIntervaloSemana(d0,d6){
+  const s0 = d0.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','');
+  const s6 = d6.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'}).replace('.','');
+  return `${s0} – ${s6}`;
+}
+function addMeses(d,n){ return new Date(d.getFullYear(), d.getMonth()+n, 1); }
+function nomeMesAno(d){ const s = d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); }
+function fmtDataLonga(iso){
+  const d = new Date(iso+'T00:00:00');
+  const s = d.toLocaleDateString('pt-BR',{weekday:'long', day:'2-digit', month:'long', year:'numeric'});
+  return s.charAt(0).toUpperCase()+s.slice(1);
+}
+function corStatus(s){ return s==='realizada' ? '#2e7d32' : s==='cancelada' ? '#c0392b' : '#2563eb'; }
+// Gera a grade de dias (múltiplo de 7) cobrindo o mês de referência, incluindo
+// os dias do início/fim das semanas vizinhas para fechar as linhas do calendário.
+function gerarGradeMes(ref){
+  const primeiro = new Date(ref.getFullYear(), ref.getMonth(), 1);
+  const ultimo = new Date(ref.getFullYear(), ref.getMonth()+1, 0);
+  const inicio = domingoDaSemana(primeiro);
+  const totalCelulas = Math.ceil((primeiro.getDay() + ultimo.getDate()) / 7) * 7;
+  const dias = [];
+  for(let i=0;i<totalCelulas;i++){ dias.push(addDias(inicio,i)); }
+  return dias;
+}
+
+async function init(){
+  const { data:{ session } } = await sb.auth.getSession();
+  state.session = session;
+  if(session){ await carregarPerfil(); } else { renderLogin(); }
+}
+
+sb.auth.onAuthStateChange((_evt, session)=>{
+  state.session = session;
+  if(!session){ renderLogin(); }
+});
+
+function renderLogin(erro){
+  $app.innerHTML = `
+    <div class="login-wrap">
+      <div class="login-box">
+        <div class="logo-nutri-placeholder">Logo Nutricamp (oficial)</div>
+        <div class="logo-badge grande">${LOGO_SVG}</div>
+        <h1>FOLLOW UP NUTRICAMP</h1>
+        <p>Agenda de visitas, pendências e recados</p>
+        <input type="text" id="email" placeholder="E-mail" autocomplete="username">
+        <input type="password" id="senha" placeholder="Senha" autocomplete="current-password">
+        <button id="btnLogin">Entrar</button>
+        <div class="login-erro">${erro||''}</div>
+      </div>
+    </div>`;
+  document.getElementById('btnLogin').onclick = fazerLogin;
+  document.getElementById('senha').addEventListener('keydown', e=>{ if(e.key==='Enter') fazerLogin(); });
+}
+
+async function fazerLogin(){
+  const email = document.getElementById('email').value.trim();
+  const senha = document.getElementById('senha').value;
+  const btn = document.getElementById('btnLogin');
+  btn.disabled = true; btn.textContent = 'Entrando...';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: senha });
+  if(error){ renderLogin('E-mail ou senha inválidos.'); return; }
+  state.session = data.session;
+  await carregarPerfil();
+}
+
+const PALETA_VENDEDORES = ['#2563eb','#e6432c','#16a34a','#9333ea','#0891b2','#ca8a04','#db2777','#4b5563'];
+function corVendedor(id){
+  const idx = state.vendedores.findIndex(v=>v.id===id);
+  return PALETA_VENDEDORES[idx>=0 ? idx % PALETA_VENDEDORES.length : 0];
+}
+
+async function carregarPerfil(){
+  const uid = state.session.user.id;
+  const { data, error } = await sb.from('perfis').select('*').eq('id', uid).single();
+  if(error || !data){ renderLogin('Não foi possível carregar seu perfil. Contate o administrador.'); return; }
+  state.perfil = data;
+  if(!data.ativo){ await sb.auth.signOut(); renderLogin('Seu acesso está inativo. Fale com a coordenação.'); return; }
+  if(data.papel === 'vendedor'){ state.selecionado = data.id; }
+  else {
+    await carregarVendedores();
+    state.selecionado = state.vendedores[0]?.id || null;
+    state.vendedoresVisiveis = state.vendedores.map(v=>v.id);
+  }
+  state.view = 'agenda';
+  await Promise.all([ carregarTudo(), carregarPessoal() ]);
+  renderApp();
+}
+
+async function carregarVendedores(){
+  const { data } = await sb.from('perfis').select('*').eq('papel','vendedor').order('nome');
+  state.vendedores = data || [];
+}
+
+async function carregarTodosPerfis(){
+  const { data } = await sb.from('perfis').select('*').order('papel').order('nome');
+  state.todosPerfis = data || [];
+}
+
+// Vendedor(a): só vê os dados dela (a RLS já garante isso, mas filtramos também
+// por vendedor_id para deixar explícito). Gestor (admin/coordenadora): busca de
+// TODAS as vendedoras de uma vez, sem precisar escolher uma por uma — a Agenda
+// mostra tudo sobreposto; Pendências e Recados continuam usando state.selecionado
+// para saber de qual caderno/conversa se trata.
+async function carregarTudo(){
+  const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
+  let qVisitas = sb.from('visitas').select('*').order('data_visita',{ascending:false});
+  let qRecados = sb.from('recados').select('*').order('criado_em',{ascending:false});
+  let qRelatorios = sb.from('relatorios_visita').select('*').order('criado_em',{ascending:false});
+  if(!ehGestor){
+    if(!state.selecionado){ state.visitas=[]; state.recados=[]; state.relatorios=[]; return; }
+    qVisitas = qVisitas.eq('vendedor_id', state.selecionado);
+    qRecados = qRecados.eq('vendedor_id', state.selecionado);
+    qRelatorios = qRelatorios.eq('vendedor_id', state.selecionado);
+  }
+  const [v,r,rel] = await Promise.all([qVisitas, qRecados, qRelatorios]);
+  state.visitas = v.data || [];
+  state.recados = r.data || [];
+  state.relatorios = rel.data || [];
+}
+
+// Notas pessoais, lembretes pessoais e pendências são sempre do usuário logado
+// (cada um só vê e edita as suas próprias) — não dependem de nenhum seletor de
+// vendedora, funcionam como um bloco de notas individual.
+async function carregarPessoal(){
+  const uid = state.perfil.id;
+  const [n,l,pd] = await Promise.all([
+    sb.from('notas_agenda').select('*').eq('autor_id', uid).order('criado_em',{ascending:false}),
+    sb.from('lembretes_pessoais').select('*').eq('autor_id', uid).order('data_alerta'),
+    sb.from('pendencias').select('*').eq('vendedor_id', uid).order('concluida').order('prazo')
+  ]);
+  state.notas = n.data || [];
+  state.lembretes = l.data || [];
+  state.pendencias = pd.data || [];
+}
+
+function nomeVendedorSelecionado(){
+  if(state.perfil.papel==='vendedor') return state.perfil.nome;
+  return state.vendedores.find(v=>v.id===state.selecionado)?.nome || '';
+}
+
+function renderApp(){
+  const p = state.perfil;
+  const ehGestor = p.papel==='admin' || p.papel==='coordenadora';
+  const abas = ehGestor
+    ? [['agenda','Agenda'],['pendencias','Pendências'],['recados','Recados'],['relatorios','Relatórios']].concat(p.papel==='admin' ? [['usuarios','Usuários']] : [])
+    : [['agenda','Agenda'],['pendencias','Pendências'],['recados','Recados'],['relatorios','Relatórios']];
+
+  const naoLidos = p.papel==='vendedor' ? state.recados.filter(r=>!r.lido).length : 0;
+
+  $app.innerHTML = `
+    <header>
+      <div class="marca">
+        <div class="logo-badge">${LOGO_SVG}</div>
+        <div class="titulo">FOLLOW UP NUTRICAMP<span>${ehGestor ? 'Painel de gestão' : 'Meu espaço de vendas'}</span></div>
+      </div>
+      <div class="userbox">
+        <span class="badge">${p.papel}</span>
+        <span>${p.nome}</span>
+        <button id="btnSair">Sair</button>
+      </div>
+    </header>
+    ${p.papel==='vendedor' && naoLidos>0 && state.view!=='agenda' ? `<div class="postits" id="postitsTopo"></div>` : ''}
+    <nav>${abas.map(([id,label])=>`<button data-view="${id}" class="${state.view===id?'ativo':''}">${label}${id==='recados'&&naoLidos>0?` (${naoLidos})`:''}</button>`).join('')}</nav>
+    ${ehGestor && ['recados','relatorios'].includes(state.view) ? `<div class="conteudo seletor">
+        <label style="font-size:12px;color:var(--cinza);display:block;margin-bottom:4px;">Vendedor(a)</label>
+        <select id="seletorVendedor">${state.vendedores.map(v=>`<option value="${v.id}" ${v.id===state.selecionado?'selected':''}>${v.nome}</option>`).join('')}</select>
+      </div>` : ''}
+    <div class="conteudo" id="miolo"></div>
+    <footer>Follow Up Nutricamp · sistema comercial interno</footer>
+  `;
+
+  document.getElementById('btnSair').onclick = async ()=>{ await sb.auth.signOut(); };
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ state.view=b.dataset.view; renderApp(); });
+  const sel = document.getElementById('seletorVendedor');
+  if(sel){ sel.onchange = async ()=>{ state.selecionado = sel.value; renderApp(); }; }
+
+  if(p.papel==='vendedor' && naoLidos>0 && state.view!=='agenda'){ renderPostitsTopo(); }
+
+  if(state.view==='agenda') renderAgenda();
+  else if(state.view==='pendencias') renderPendencias();
+  else if(state.view==='recados') renderRecados();
+  else if(state.view==='relatorios') renderRelatorios();
+  else if(state.view==='usuarios') renderUsuarios();
+}
+
+function renderPostitsTopo(){
+  const box = document.getElementById('postitsTopo');
+  const naoLidos = state.recados.filter(r=>!r.lido);
+  box.innerHTML = naoLidos.map(r=>`
+    <div class="postit">
+      <button data-id="${r.id}" class="marcarLido">✕ marcar como lido</button>
+      <div class="meta">${r.tipo.replace('_',' ')} · ${new Date(r.criado_em).toLocaleDateString('pt-BR')}</div>
+      <p>${escapeHtml(r.mensagem)}</p>
+    </div>`).join('');
+  box.querySelectorAll('.marcarLido').forEach(b=>b.onclick=()=>marcarRecadoLido(b.dataset.id));
+}
+
+function escapeHtml(s){ const d=document.createElement('div'); d.innerText=s; return d.innerHTML; }
+
+// ---------- AGENDA (calendário mensal, sobrepondo todas as vendedoras para o gestor) ----------
+function renderAgenda(){
+  const miolo = document.getElementById('miolo');
+  const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
+  const podeCriarVisita = state.perfil.papel==='admin' || state.perfil.papel==='vendedor';
+  const hojeISO = isoLocal(new Date());
+
+  if(!state.agendaMes){ const hoje = new Date(); state.agendaMes = isoLocal(new Date(hoje.getFullYear(), hoje.getMonth(), 1)); }
+  if(!state.diaSelecionado){ state.diaSelecionado = hojeISO; }
+  const ref = new Date(state.agendaMes+'T00:00:00');
+  const dias = gerarGradeMes(ref);
+
+  const visivelVendedor = (id) => !ehGestor || state.vendedoresVisiveis.includes(id);
+
+  const visitasPorDia = {};
+  const notasPorDia = {};
+  state.visitas.forEach(v=>{ if(visivelVendedor(v.vendedor_id)){ (visitasPorDia[v.data_visita]=visitasPorDia[v.data_visita]||[]).push(v); } });
+  state.notas.forEach(n=>{ if(n.data){ (notasPorDia[n.data]=notasPorDia[n.data]||[]).push(n); } });
+
+  const naoLidos = state.recados.filter(r=>!r.lido).length;
+
+  miolo.innerHTML = `
+    <div class="agenda-layout">
+      <div class="agenda-main">
+        ${ehGestor ? `
+        <div class="legenda-vendedores">
+          ${state.vendedores.map(v=>`
+            <button class="pill-vendedor ${state.vendedoresVisiveis.includes(v.id)?'ativo':''}" data-id="${v.id}">
+              <span class="dot" style="background:${corVendedor(v.id)}"></span>${escapeHtml(v.nome)}
+            </button>`).join('')}
+        </div>` : ''}
+        <div class="semana-nav">
+          <button class="btn secundario pequeno" id="mesAnterior">‹ Anterior</button>
+          <div class="semana-label">${nomeMesAno(ref)}</div>
+          <button class="btn secundario pequeno" id="mesHoje">Hoje</button>
+          <button class="btn secundario pequeno" id="mesProximo">Próximo ›</button>
+        </div>
+        <div class="grade-mes">
+          ${['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(n=>`<div class="dia-semana-label">${n}</div>`).join('')}
+          ${dias.map(d=>{
+            const iso = isoLocal(d);
+            const noMes = d.getMonth()===ref.getMonth();
+            const evts = (visitasPorDia[iso]||[]);
+            const notas = (notasPorDia[iso]||[]);
+            const total = evts.length + notas.length;
+            return `
+            <div class="dia-mes ${iso===hojeISO?'hoje':''} ${!noMes?'fora-mes':''} ${iso===state.diaSelecionado?'selecionado':''}" data-dia="${iso}">
+              <div class="dia-mes-num">${d.getDate()}</div>
+              <div class="dia-mes-pontos">
+                ${evts.slice(0,3).map(v=>`<span class="ponto" style="background:${ehGestor?corVendedor(v.vendedor_id):corStatus(v.status)}"></span>`).join('')}
+                ${notas.length ? `<span class="ponto ponto-nota"></span>` : ''}
+                ${total>3 ? `<span class="mais-itens">+${total-3}</span>` : ''}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="dia-detalhe" id="diaDetalhe"></div>
+      </div>
+      <div class="agenda-sidebar">
+        <div class="sidebar-titulo">📌 Recados${naoLidos>0?` <span class="badge-contagem">${naoLidos}</span>`:''}</div>
+        <div id="sidebarRecados"></div>
+        <div class="sidebar-titulo" style="margin-top:22px;">📝 Minhas notas</div>
+        <div class="nota-form" style="display:flex;margin-bottom:10px;">
+          <textarea id="notaGeralTxt" placeholder="Anote qualquer coisa aqui... sem precisar de data"></textarea>
+          <button class="btn pequeno" id="btnAddNotaGeral">Adicionar nota</button>
+        </div>
+        <div id="notasGerais"></div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('mesAnterior').onclick = ()=>{ state.agendaMes = isoLocal(addMeses(ref,-1)); renderAgenda(); };
+  document.getElementById('mesProximo').onclick = ()=>{ state.agendaMes = isoLocal(addMeses(ref,1)); renderAgenda(); };
+  document.getElementById('mesHoje').onclick = ()=>{ const h=new Date(); state.agendaMes = isoLocal(new Date(h.getFullYear(),h.getMonth(),1)); state.diaSelecionado = hojeISO; renderAgenda(); };
+
+  miolo.querySelectorAll('.pill-vendedor').forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = btn.dataset.id;
+      const set = new Set(state.vendedoresVisiveis);
+      if(set.has(id)) set.delete(id); else set.add(id);
+      state.vendedoresVisiveis = [...set];
+      renderAgenda();
+    };
+  });
+
+  miolo.querySelectorAll('.dia-mes').forEach(cel=>{
+    cel.onclick = ()=>{ state.diaSelecionado = cel.dataset.dia; renderAgenda(); };
+  });
+
+  renderDiaDetalhe(podeCriarVisita, ehGestor);
+  document.getElementById('btnAddNotaGeral').onclick = criarNotaGeral;
+
+  renderSidebarRecados();
+  renderNotasGerais();
+}
+
+function renderDiaDetalhe(podeCriarVisita, ehGestor){
+  const box = document.getElementById('diaDetalhe');
+  if(!box) return;
+  const iso = state.diaSelecionado;
+  const visivelVendedor = (id) => !ehGestor || state.vendedoresVisiveis.includes(id);
+  const evts = state.visitas.filter(v=>v.data_visita===iso && visivelVendedor(v.vendedor_id)).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
+  const notas = state.notas.filter(n=>n.data===iso);
+
+  box.innerHTML = `
+    <div class="dia-detalhe-titulo">${fmtDataLonga(iso)}</div>
+    <div id="detalheVisitas"></div>
+    ${podeCriarVisita ? `<button class="btn pequeno" id="btnNovaVisita" style="margin-top:6px;">+ Nova visita neste dia</button>
+    <div class="form-row" id="formNovaVisita">
+      <input type="text" id="novoCliente" placeholder="Cliente / fazenda">
+      ${ehGestor ? `<select id="novoVendedor">${state.vendedores.map(v=>`<option value="${v.id}">${escapeHtml(v.nome)}</option>`).join('')}</select>` : ''}
+      <input type="time" id="novaHora">
+      <button class="btn" id="btnAddVisita">Agendar</button>
+    </div>` : ''}
+    <div id="detalheNotas" style="margin-top:14px;"></div>
+    <button class="btn-add-dia" id="btnMostrarFormNota" style="margin-top:6px;">+ nota neste dia</button>
+    <div class="nota-form" id="notaFormDia">
+      <textarea id="notaTxtDia" placeholder="Escreva o que quiser aqui..."></textarea>
+      <button class="btn pequeno" id="btnSalvarNotaDia">Salvar</button>
+    </div>
+  `;
+
+  const boxV = document.getElementById('detalheVisitas');
+  if(evts.length===0){
+    boxV.innerHTML = `<div class="vazio" style="padding:14px 4px;">Nenhuma visita neste dia.</div>`;
+  } else {
+    boxV.innerHTML = evts.map(v=>{
+      const podeEditarEsta = state.perfil.papel==='admin' || v.vendedor_id===state.perfil.id;
+      const nomeV = ehGestor ? (state.vendedores.find(x=>x.id===v.vendedor_id)?.nome || '') : '';
+      return `
+      <div class="card" style="border-left:4px solid ${ehGestor?corVendedor(v.vendedor_id):corStatus(v.status)};">
+        <div class="linha">
+          <h4>${v.hora?v.hora.slice(0,5)+' · ':''}${escapeHtml(v.cliente)}${nomeV?` <span style="font-weight:400;font-size:11.5px;color:var(--cinza);">(${escapeHtml(nomeV)})</span>`:''}</h4>
+          ${tagStatus(v.status)}
+        </div>
+        ${v.relatorio ? `<div class="evento-relatorio"><b>Relatório:</b> ${escapeHtml(v.relatorio)}</div>` : ''}
+        ${podeEditarEsta ? `
+          <details style="margin-top:8px;">
+            <summary style="cursor:pointer;font-size:12.5px;color:var(--laranja);">Atualizar visita</summary>
+            <div style="margin-top:8px;">
+              <select data-id="${v.id}" class="selStatus">
+                <option value="planejada" ${v.status==='planejada'?'selected':''}>Planejada</option>
+                <option value="realizada" ${v.status==='realizada'?'selected':''}>Realizada</option>
+                <option value="cancelada" ${v.status==='cancelada'?'selected':''}>Cancelada</option>
+              </select>
+              <textarea data-id="${v.id}" class="txtRelatorio" placeholder="Relatório da visita...">${v.relatorio||''}</textarea>
+              <div class="linha" style="margin-top:6px;">
+                <button class="btn pequeno btnSalvarVisita" data-id="${v.id}">Salvar</button>
+                <button class="btn pequeno perigo btnApagarVisita" data-id="${v.id}">Excluir visita</button>
+              </div>
+            </div>
+          </details>` : ''}
+      </div>`;
+    }).join('');
+    boxV.querySelectorAll('.btnSalvarVisita').forEach(btn=>{ btn.onclick = ()=>salvarVisita(btn.dataset.id); });
+    boxV.querySelectorAll('.btnApagarVisita').forEach(btn=>{ btn.onclick = ()=>apagarVisita(btn.dataset.id); });
+  }
+
+  const boxN = document.getElementById('detalheNotas');
+  boxN.innerHTML = notas.length===0 ? '' : notas.map(n=>`
+    <div class="postit" style="background:#f4f0ff;border-color:#c9bdf0;border-left-color:#8b6fd6;">
+      <button data-id="${n.id}" class="btnApagarNota">✕</button>
+      <div class="meta" style="color:#5b3fa8;">nota</div>
+      <p>${escapeHtml(n.texto)}</p>
+    </div>`).join('');
+  boxN.querySelectorAll('.btnApagarNota').forEach(b=>b.onclick=()=>apagarNota(b.dataset.id));
+
+  if(podeCriarVisita){
+    const btnNova = document.getElementById('btnNovaVisita');
+    const form = document.getElementById('formNovaVisita');
+    btnNova.onclick = ()=>{ form.style.display = form.style.display==='flex' ? 'none' : 'flex'; };
+    document.getElementById('btnAddVisita').onclick = criarVisita;
+  }
+  document.getElementById('btnMostrarFormNota').onclick = ()=>{
+    const f = document.getElementById('notaFormDia');
+    f.style.display = f.style.display==='flex' ? 'none' : 'flex';
+  };
+  document.getElementById('btnSalvarNotaDia').onclick = ()=>criarNotaAgenda(iso);
+}
+
+function renderNotasGerais(){
+  const box = document.getElementById('notasGerais');
+  if(!box) return;
+  const gerais = state.notas.filter(n=>!n.data).slice().sort((a,b)=> new Date(b.criado_em)-new Date(a.criado_em));
+  if(gerais.length===0){
+    box.innerHTML = `<div class="vazio" style="padding:10px 4px;font-size:12px;">Nada por aqui ainda.</div>`;
+    return;
+  }
+  box.innerHTML = gerais.map(n=>`
+    <div class="postit" style="background:#f4f0ff;border-color:#c9bdf0;border-left-color:#8b6fd6;">
+      <button data-id="${n.id}" class="btnApagarNotaGeral" title="apagar">✕</button>
+      <div class="meta" style="color:#5b3fa8;">${new Date(n.criado_em).toLocaleDateString('pt-BR')}</div>
+      <p>${escapeHtml(n.texto)}</p>
+    </div>`).join('');
+  box.querySelectorAll('.btnApagarNotaGeral').forEach(b=>b.onclick=()=>apagarNota(b.dataset.id));
+}
+
+async function criarNotaAgenda(dataIso){
+  const campo = document.getElementById('notaTxtDia');
+  const texto = campo.value.trim();
+  if(!texto) return;
+  const { error } = await sb.from('notas_agenda').insert({ autor_id: state.perfil.id, data: dataIso, texto });
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarPessoal(); renderAgenda();
+}
+
+async function criarNotaGeral(){
+  const campo = document.getElementById('notaGeralTxt');
+  const texto = campo.value.trim();
+  if(!texto) return;
+  const { error } = await sb.from('notas_agenda').insert({ autor_id: state.perfil.id, data: null, texto });
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarPessoal(); renderAgenda();
+}
+
+async function apagarNota(id){
+  await sb.from('notas_agenda').delete().eq('id', id);
+  await carregarPessoal(); renderAgenda();
+}
+
+function renderSidebarRecados(){
+  const box = document.getElementById('sidebarRecados');
+  if(!box) return;
+  const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
+  const lista = state.recados.slice().sort((a,b)=> (a.lido===b.lido?0:(a.lido?1:-1)) || (new Date(b.criado_em)-new Date(a.criado_em)));
+  if(lista.length===0){
+    box.innerHTML = `<div class="vazio" style="padding:16px 4px;">Nenhum recado por aqui ainda.</div>`;
+  } else {
+    box.innerHTML = lista.slice(0,8).map(r=>{
+      const nomeV = ehGestor ? (state.vendedores.find(v=>v.id===r.vendedor_id)?.nome || '') : '';
+      return `
+      <div class="postit ${r.lido?'lido':''}">
+        ${!ehGestor && !r.lido ? `<button data-id="${r.id}" class="marcarLidoSidebar">✕</button>` : ''}
+        <div class="meta">${r.tipo.replace('_',' ')} · ${new Date(r.criado_em).toLocaleDateString('pt-BR')}${nomeV?` · ${escapeHtml(nomeV)}`:''}</div>
+        <p>${escapeHtml(r.mensagem)}</p>
+      </div>`;
+    }).join('');
+    box.querySelectorAll('.marcarLidoSidebar').forEach(b=>b.onclick=()=>marcarRecadoLido(b.dataset.id));
+  }
+  box.insertAdjacentHTML('beforeend', `<div style="text-align:center;margin-top:10px;"><button class="btn secundario pequeno" id="btnVerTodosRecados">Ver todos / enviar recado</button></div>`);
+  const verTodos = document.getElementById('btnVerTodosRecados');
+  if(verTodos) verTodos.onclick = ()=>{ state.view='recados'; renderApp(); };
+}
+
+async function criarVisita(){
+  const cliente = document.getElementById('novoCliente').value.trim();
+  const data_visita = state.diaSelecionado;
+  const hora = document.getElementById('novaHora').value || null;
+  const seletorVend = document.getElementById('novoVendedor');
+  const vendedor_id = seletorVend ? seletorVend.value : state.perfil.id;
+  if(!cliente || !data_visita){ alert('Preencha o cliente.'); return; }
+  if(!vendedor_id){ alert('Escolha a vendedora.'); return; }
+  const { error } = await sb.from('visitas').insert({ vendedor_id, cliente, data_visita, hora });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  await carregarTudo(); renderAgenda();
+}
+
+async function salvarVisita(id){
+  const status = document.querySelector(`.selStatus[data-id="${id}"]`).value;
+  const relatorio = document.querySelector(`.txtRelatorio[data-id="${id}"]`).value;
+  const { error } = await sb.from('visitas').update({ status, relatorio, atualizado_em: new Date().toISOString() }).eq('id', id);
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarTudo(); renderAgenda();
+}
+
+async function apagarVisita(id){
+  const { error } = await sb.from('visitas').delete().eq('id', id);
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarTudo(); renderAgenda();
+}
+
+// ---------- PENDENCIAS (bloco de notas 100% pessoal, organizado por categoria) ----------
+function renderPendencias(){
+  const miolo = document.getElementById('miolo');
+  const categoriasExistentes = [...new Set(state.pendencias.map(p=>p.categoria || 'Geral'))];
+
+  miolo.innerHTML = `
+    <p style="font-size:12px;color:var(--cinza);margin-top:-4px;">Seu bloco de notas pessoal — só você vê. Escreva uma categoria (empresa, assunto, cliente...) e liste o que precisa fazer nela.</p>
+    <div class="form-row" style="flex-direction:column;align-items:stretch;">
+      <input type="text" id="novaCategoria" placeholder="Categoria (ex: Alltech, Pessoal, Vendas...)" list="listaCategorias">
+      <datalist id="listaCategorias">${categoriasExistentes.map(c=>`<option value="${escapeHtml(c)}">`).join('')}</datalist>
+      <textarea id="novaDescricao" placeholder="Escreva a pendência — pode ser bem detalhado, quantas linhas precisar..."></textarea>
+      <div class="linha" style="gap:10px;">
+        <label style="font-size:12px;color:var(--cinza);">Prazo (opcional): <input type="date" id="novoPrazo" style="margin-left:4px;"></label>
+        <button class="btn" id="btnAddPendencia">Adicionar ao caderno</button>
+      </div>
+    </div>
+    <div id="listaPendencias"></div>
+  `;
+
+  const lista = document.getElementById('listaPendencias');
+  if(state.pendencias.length===0){
+    lista.innerHTML = `<div class="vazio">Nenhuma pendência no seu caderno ainda.</div>`;
+  } else {
+    const grupos = {};
+    state.pendencias.forEach(pd=>{
+      const cat = pd.categoria || 'Geral';
+      (grupos[cat] = grupos[cat] || []).push(pd);
+    });
+    lista.innerHTML = Object.keys(grupos).sort().map(cat=>`
+      <div class="categoria-bloco">
+        <div class="categoria-titulo">${escapeHtml(cat)}</div>
+        ${grupos[cat].map(pd=>`
+          <div class="card">
+            <div class="linha">
+              <div class="checklist">
+                <input type="checkbox" class="chkConcluida" data-id="${pd.id}" ${pd.concluida?'checked':''}>
+                <span class="pendencia-texto ${pd.concluida?'concluida':''}">${escapeHtml(pd.descricao)}</span>
+              </div>
+              ${pd.prazo ? `<span style="font-size:12px;color:var(--cinza);white-space:nowrap;">prazo: ${fmtData(pd.prazo)}</span>` : ''}
+            </div>
+            <div style="text-align:right;margin-top:6px;">
+              <button class="btn pequeno perigo btnApagarPendencia" data-id="${pd.id}">Excluir</button>
+            </div>
+          </div>`).join('')}
+      </div>`).join('');
+    lista.querySelectorAll('.chkConcluida').forEach(chk=>{
+      chk.onchange = async ()=>{
+        await sb.from('pendencias').update({ concluida: chk.checked }).eq('id', chk.dataset.id);
+        await carregarPessoal(); renderApp();
+      };
+    });
+    lista.querySelectorAll('.btnApagarPendencia').forEach(btn=>{
+      btn.onclick = async ()=>{
+        await sb.from('pendencias').delete().eq('id', btn.dataset.id);
+        await carregarPessoal(); renderApp();
+      };
+    });
+  }
+  document.getElementById('btnAddPendencia').onclick = criarPendencia;
+}
+
+async function criarPendencia(){
+  const categoria = document.getElementById('novaCategoria').value.trim() || 'Geral';
+  const descricao = document.getElementById('novaDescricao').value.trim();
+  const prazo = document.getElementById('novoPrazo').value || null;
+  if(!descricao){ alert('Escreva a pendência.'); return; }
+  const { error } = await sb.from('pendencias').insert({ vendedor_id: state.perfil.id, categoria, descricao, prazo, criado_por: state.perfil.id });
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarPessoal(); renderApp();
+}
+
+// ---------- RECADOS ----------
+function renderRecados(){
+  const miolo = document.getElementById('miolo');
+  const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
+  const hojeISO = isoLocal(new Date());
+  const lembretesOrdenados = state.lembretes.slice().sort((a,b)=>
+    (a.concluido===b.concluido?0:(a.concluido?1:-1)) || a.data_alerta.localeCompare(b.data_alerta));
+
+  miolo.innerHTML = `
+    <div class="secao-titulo">🔔 Meus lembretes <span style="font-weight:400;font-size:11.5px;color:var(--cinza);">— só você vê, não é enviado a ninguém</span></div>
+    <div class="form-row">
+      <textarea id="novoLembreteTexto" placeholder="Me lembrar de..." style="flex:2;min-width:200px;"></textarea>
+      <input type="date" id="novoLembreteData" value="${hojeISO}">
+      <button class="btn" id="btnAddLembrete">Adicionar lembrete</button>
+    </div>
+    <div id="listaLembretes"></div>
+
+    <div class="secao-titulo">✉️ Recados${ehGestor ? '' : ' recebidos'}</div>
+    ${ehGestor ? `
+    <details class="bloco-opcional">
+      <summary>Enviar um recado para a equipe (só quando eu quiser)</summary>
+      <div style="padding-bottom:12px;">
+        <div class="destinatario-opcoes">
+          <label><input type="radio" name="destinatario" value="um" checked> Só ${escapeHtml(nomeVendedorSelecionado())}</label>
+          <label><input type="radio" name="destinatario" value="todos"> Todos os vendedores</label>
+        </div>
+        <div class="form-row" style="flex-direction:column;align-items:stretch;margin-bottom:0;">
+          <select id="tipoRecado">
+            <option value="dica_produto">Dica de produto</option>
+            <option value="aviso">Aviso</option>
+            <option value="geral">Recado geral</option>
+          </select>
+          <textarea id="novoRecado" placeholder="Escreva a mensagem..."></textarea>
+          <button class="btn" id="btnAddRecado" style="align-self:flex-start;">Enviar</button>
+        </div>
+      </div>
+    </details>` : ''}
+    <div id="listaRecados" style="margin-top:14px;"></div>
+  `;
+
+  const listaL = document.getElementById('listaLembretes');
+  if(lembretesOrdenados.length===0){
+    listaL.innerHTML = `<div class="vazio">Nenhum lembrete por aqui.</div>`;
+  } else {
+    listaL.innerHTML = lembretesOrdenados.map(l=>{
+      const vencido = !l.concluido && l.data_alerta <= hojeISO;
+      return `
+      <div class="lembrete ${vencido?'vencido':''} ${l.concluido?'feito':''}">
+        <div class="linha">
+          <div class="checklist">
+            <input type="checkbox" class="chkLembrete" data-id="${l.id}" ${l.concluido?'checked':''}>
+            <div>
+              <div class="lembrete-data">${fmtData(l.data_alerta)}${vencido?' · atrasado':''}</div>
+              <div class="lembrete-texto ${l.concluido?'concluida':''}">${escapeHtml(l.texto)}</div>
+            </div>
+          </div>
+          <button class="btn pequeno perigo btnApagarLembrete" data-id="${l.id}" style="padding:4px 8px;font-size:11px;">apagar</button>
+        </div>
+      </div>`;
+    }).join('');
+    listaL.querySelectorAll('.chkLembrete').forEach(chk=>{
+      chk.onchange = async ()=>{
+        await sb.from('lembretes_pessoais').update({ concluido: chk.checked }).eq('id', chk.dataset.id);
+        await carregarPessoal(); renderApp();
+      };
+    });
+    listaL.querySelectorAll('.btnApagarLembrete').forEach(b=>{
+      b.onclick = async ()=>{
+        await sb.from('lembretes_pessoais').delete().eq('id', b.dataset.id);
+        await carregarPessoal(); renderApp();
+      };
+    });
+  }
+  document.getElementById('btnAddLembrete').onclick = criarLembrete;
+
+  const recadosDoVendedor = ehGestor ? state.recados.filter(r=>r.vendedor_id===state.selecionado) : state.recados;
+  const lista = document.getElementById('listaRecados');
+  if(recadosDoVendedor.length===0){ lista.innerHTML = `<div class="vazio">Nenhum recado por aqui ainda.</div>`; }
+  else {
+    lista.innerHTML = recadosDoVendedor.map(r=>`
+      <div class="postit ${r.lido?'lido':''}">
+        ${!ehGestor && !r.lido ? `<button data-id="${r.id}" class="marcarLido2">✕ marcar como lido</button>` : ''}
+        ${state.perfil.papel==='admin' ? `<button data-id="${r.id}" class="btnApagarRecado" title="excluir">🗑 excluir</button>` : ''}
+        <div class="meta">${r.tipo.replace('_',' ')} · ${new Date(r.criado_em).toLocaleDateString('pt-BR')} ${r.lido?'· lido':'· não lido'}</div>
+        <p>${escapeHtml(r.mensagem)}</p>
+      </div>`).join('');
+    lista.querySelectorAll('.marcarLido2').forEach(b=>b.onclick=()=>marcarRecadoLido(b.dataset.id));
+    lista.querySelectorAll('.btnApagarRecado').forEach(b=>{
+      b.onclick = async ()=>{
+        await sb.from('recados').delete().eq('id', b.dataset.id);
+        await carregarTudo(); renderApp();
+      };
+    });
+  }
+  if(ehGestor){ document.getElementById('btnAddRecado').onclick = enviarRecado; }
+}
+
+async function criarLembrete(){
+  const texto = document.getElementById('novoLembreteTexto').value.trim();
+  const data_alerta = document.getElementById('novoLembreteData').value;
+  if(!texto || !data_alerta){ alert('Escreva o lembrete e escolha a data.'); return; }
+  const { error } = await sb.from('lembretes_pessoais').insert({ autor_id: state.perfil.id, data_alerta, texto });
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarPessoal(); renderApp();
+}
+
+async function enviarRecado(){
+  const mensagem = document.getElementById('novoRecado').value.trim();
+  const tipo = document.getElementById('tipoRecado').value;
+  const destinatario = document.querySelector('input[name="destinatario"]:checked')?.value || 'um';
+  if(!mensagem){ alert('Escreva a mensagem.'); return; }
+  const alvos = destinatario==='todos' ? state.vendedores.map(v=>v.id) : [state.selecionado];
+  if(alvos.length===0 || !alvos[0]){ alert('Nenhum vendedor disponível.'); return; }
+  const linhas = alvos.map(vendedor_id => ({ vendedor_id, remetente_id: state.perfil.id, mensagem, tipo }));
+  const { error } = await sb.from('recados').insert(linhas);
+  if(error){ alert('Erro: '+error.message); return; }
+  document.getElementById('novoRecado').value='';
+  await carregarTudo(); renderApp();
+}
+
+async function marcarRecadoLido(id){
+  await sb.from('recados').update({ lido:true }).eq('id', id);
+  await carregarTudo(); renderApp();
+}
+
+// ---------- RELATORIOS (vendedora descreve como foi a visita, gestor responde) ----------
+const EMAILS_GESTAO = ['alynevanham@nutricamp.com.br','marcelomasson@me.com'];
+
+function linkMailtoRelatorio(r, nomeVendedor){
+  const assunto = encodeURIComponent(`Relatório de visitas — ${nomeVendedor} — ${r.titulo}`);
+  const corpo = encodeURIComponent(`${r.conteudo}${r.resposta ? `\n\n— Resposta: ${r.resposta}` : ''}\n\n— enviado via Follow Up Nutricamp`);
+  return `mailto:${EMAILS_GESTAO.join(',')}?subject=${assunto}&body=${corpo}`;
+}
+
+function cardsRelatorios(lista, opts){
+  const { mostrarNome, podeResponder } = opts;
+  if(lista.length===0){
+    return `<div class="vazio">Nenhum relatório por aqui ainda.</div>`;
+  }
+  return lista.map(r=>{
+    const nomeV = mostrarNome ? (state.vendedores.find(v=>v.id===r.vendedor_id)?.nome || state.perfil.nome) : state.perfil.nome;
+    const podeExcluir = state.perfil.papel==='admin' || (r.vendedor_id===state.perfil.id && !!r.resposta);
+    return `
+    <div class="card">
+      <div class="linha">
+        <h4>${escapeHtml(r.titulo)}</h4>
+        <span style="font-size:11px;color:var(--cinza);">${new Date(r.criado_em).toLocaleDateString('pt-BR')}</span>
+      </div>
+      ${mostrarNome ? `<div style="font-size:11.5px;color:var(--cinza);margin-bottom:4px;">${escapeHtml(nomeV)}</div>` : ''}
+      <div class="pendencia-texto">${escapeHtml(r.conteudo)}</div>
+      ${r.resposta ? `
+        <div class="evento-relatorio" style="margin-top:8px;">
+          <b>Resposta:</b> ${escapeHtml(r.resposta)}
+        </div>` : (podeResponder ? `
+        <details style="margin-top:8px;">
+          <summary style="cursor:pointer;font-size:12.5px;color:var(--laranja);">Responder</summary>
+          <div style="margin-top:8px;">
+            <textarea class="txtResposta" data-id="${r.id}" placeholder="Escreva a resposta..."></textarea>
+            <button class="btn pequeno btnResponder" data-id="${r.id}">Enviar resposta</button>
+          </div>
+        </details>` : `<div style="font-size:11.5px;color:var(--cinza);margin-top:6px;">Aguardando resposta da coordenação.</div>`)}
+      <div class="linha" style="margin-top:10px;">
+        <a class="btn pequeno secundario" href="${linkMailtoRelatorio(r, nomeV)}">✉️ Enviar por e-mail</a>
+        ${podeExcluir ? `<button class="btn pequeno perigo btnApagarRelatorio" data-id="${r.id}">Excluir</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function ligarBotoesRelatorios(container){
+  container.querySelectorAll('.btnResponder').forEach(btn=>{
+    btn.onclick = ()=>responderRelatorio(btn.dataset.id);
+  });
+  container.querySelectorAll('.btnApagarRelatorio').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const { error } = await sb.from('relatorios_visita').delete().eq('id', btn.dataset.id);
+      if(error){ alert('Só é possível excluir depois de uma resposta da coordenação (ou se você for admin).'); return; }
+      await carregarTudo(); renderApp();
+    };
+  });
+}
+
+function renderRelatorios(){
+  const miolo = document.getElementById('miolo');
+  const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
+  const meusRelatorios = state.relatorios.filter(r=>r.vendedor_id===state.perfil.id);
+  const relatoriosDaSelecionada = ehGestor ? state.relatorios.filter(r=>r.vendedor_id===state.selecionado) : [];
+
+  miolo.innerHTML = `
+    <div class="secao-titulo">✍️ Meus relatórios de visita</div>
+    <div class="form-row" style="flex-direction:column;align-items:stretch;">
+      <input type="text" id="novoTituloRelatorio" placeholder="Título (ex: Visita Fazenda Boa Vista)">
+      <textarea id="novoConteudoRelatorio" placeholder="Descreva como foi a visita: o que foi tratado, produtos apresentados, próximos passos..."></textarea>
+      <button class="btn" id="btnAddRelatorio" style="align-self:flex-start;">Salvar relatório</button>
+    </div>
+    <p style="font-size:12px;color:var(--cinza);margin-top:-6px;">Depois de salvar, use "Enviar por e-mail" para mandar para a coordenadora e o Marcelo. Só dá pra excluir depois que houver uma resposta aqui dentro (ou se você for admin).</p>
+    <div id="listaMeusRelatorios"></div>
+
+    ${ehGestor ? `
+    <div class="secao-titulo">📋 Relatórios de ${escapeHtml(nomeVendedorSelecionado())}</div>
+    <div id="listaRelatoriosVendedora"></div>` : ''}
+  `;
+
+  const listaMeus = document.getElementById('listaMeusRelatorios');
+  listaMeus.innerHTML = cardsRelatorios(meusRelatorios, { mostrarNome:false, podeResponder:false });
+  ligarBotoesRelatorios(listaMeus);
+  document.getElementById('btnAddRelatorio').onclick = criarRelatorio;
+
+  if(ehGestor){
+    const listaVend = document.getElementById('listaRelatoriosVendedora');
+    listaVend.innerHTML = cardsRelatorios(relatoriosDaSelecionada, { mostrarNome:false, podeResponder:true });
+    ligarBotoesRelatorios(listaVend);
+  }
+}
+
+async function criarRelatorio(){
+  const titulo = document.getElementById('novoTituloRelatorio').value.trim();
+  const conteudo = document.getElementById('novoConteudoRelatorio').value.trim();
+  if(!titulo || !conteudo){ alert('Preencha o título e a descrição da visita.'); return; }
+  const { error } = await sb.from('relatorios_visita').insert({ vendedor_id: state.perfil.id, titulo, conteudo });
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarTudo(); renderApp();
+}
+
+async function responderRelatorio(id){
+  const resposta = document.querySelector(`.txtResposta[data-id="${id}"]`).value.trim();
+  if(!resposta){ alert('Escreva a resposta.'); return; }
+  const { error } = await sb.from('relatorios_visita').update({ resposta, respondido_por: state.perfil.id, respondido_em: new Date().toISOString() }).eq('id', id);
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarTudo(); renderApp();
+}
+
+// ---------- USUARIOS (admin) ----------
+async function renderUsuarios(){
+  const miolo = document.getElementById('miolo');
+  miolo.innerHTML = `<div class="vazio">Carregando...</div>`;
+  await carregarTodosPerfis();
+  miolo.innerHTML = `
+    <p style="font-size:13px;color:var(--cinza);">Para criar um novo login, informe nome, e-mail, telefone e papel — o cadastro é feito no backend por segurança (senha temporária enviada à parte).</p>
+    <table>
+      <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Telefone</th><th>Ativo</th><th></th></tr></thead>
+      <tbody>
+        ${state.todosPerfis.map(u=>`
+          <tr>
+            <td>${escapeHtml(u.nome)}</td>
+            <td>${escapeHtml(u.email)}</td>
+            <td><select class="selPapel" data-id="${u.id}" ${u.id===state.perfil.id?'disabled':''}>
+                  <option value="vendedor" ${u.papel==='vendedor'?'selected':''}>vendedor</option>
+                  <option value="coordenadora" ${u.papel==='coordenadora'?'selected':''}>coordenadora</option>
+                  <option value="admin" ${u.papel==='admin'?'selected':''}>admin</option>
+                </select></td>
+            <td><input type="tel" class="inpTelefone" data-id="${u.id}" value="${u.telefone||''}" placeholder="(00) 00000-0000" style="width:130px;"></td>
+            <td><input type="checkbox" class="chkAtivo" data-id="${u.id}" ${u.ativo?'checked':''} ${u.id===state.perfil.id?'disabled':''}></td>
+            <td><button class="btn pequeno btnSalvarUsuario" data-id="${u.id}">Salvar</button></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+  `;
+  miolo.querySelectorAll('.btnSalvarUsuario').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.id;
+      const papel = miolo.querySelector(`.selPapel[data-id="${id}"]`).value;
+      const telefone = miolo.querySelector(`.inpTelefone[data-id="${id}"]`).value.trim();
+      const ativo = miolo.querySelector(`.chkAtivo[data-id="${id}"]`).checked;
+      const { error } = await sb.from('perfis').update({ papel, telefone, ativo }).eq('id', id);
+      if(error){ alert('Erro: '+error.message); return; }
+      btn.textContent = 'Salvo ✓';
+      setTimeout(()=>{ btn.textContent='Salvar'; }, 1500);
+      if(id===state.perfil.id){ await carregarPerfil(); }
+    };
+  });
+}
+
+init();
+</script>
+</body>
+</html>
