@@ -162,7 +162,7 @@ let state = {
   session: null, perfil: null, view: 'agenda',
   vendedores: [], selecionado: null, vendedoresVisiveis: [], agendaMes: null, diaSelecionado: null,
   visitas: [], pendencias: [], recados: [], todosPerfis: [],
-  notas: [], lembretes: [], relatorios: []
+  notas: [], lembretes: [], relatorios: [], editandoPendenciaId: null
 };
 
 const $app = document.getElementById('app');
@@ -699,7 +699,18 @@ function renderPendencias(){
     lista.innerHTML = Object.keys(grupos).sort().map(cat=>`
       <div class="categoria-bloco">
         <div class="categoria-titulo">${escapeHtml(cat)}</div>
-        ${grupos[cat].map(pd=>`
+        ${grupos[cat].map(pd=> pd.id===state.editandoPendenciaId ? `
+          <div class="card">
+            <div class="form-row" style="flex-direction:column;align-items:stretch;">
+              <input type="text" class="editCategoria" data-id="${pd.id}" value="${escapeHtml(pd.categoria || 'Geral')}" list="listaCategorias">
+              <textarea class="editDescricao" data-id="${pd.id}">${escapeHtml(pd.descricao)}</textarea>
+              <div class="linha" style="gap:10px;">
+                <label style="font-size:12px;color:var(--cinza);">Prazo: <input type="date" class="editPrazo" data-id="${pd.id}" value="${pd.prazo || ''}" style="margin-left:4px;"></label>
+                <button class="btn pequeno btnSalvarEdicaoPendencia" data-id="${pd.id}">Salvar</button>
+                <button class="btn pequeno secundario btnCancelarEdicaoPendencia" data-id="${pd.id}">Cancelar</button>
+              </div>
+            </div>
+          </div>` : `
           <div class="card">
             <div class="linha">
               <div class="checklist">
@@ -709,6 +720,7 @@ function renderPendencias(){
               ${pd.prazo ? `<span style="font-size:12px;color:var(--cinza);white-space:nowrap;">prazo: ${fmtData(pd.prazo)}</span>` : ''}
             </div>
             <div style="text-align:right;margin-top:6px;">
+              <button class="btn pequeno btnEditarPendencia" data-id="${pd.id}">Editar</button>
               <button class="btn pequeno perigo btnApagarPendencia" data-id="${pd.id}">Excluir</button>
             </div>
           </div>`).join('')}
@@ -722,6 +734,31 @@ function renderPendencias(){
     lista.querySelectorAll('.btnApagarPendencia').forEach(btn=>{
       btn.onclick = async ()=>{
         await sb.from('pendencias').delete().eq('id', btn.dataset.id);
+        await carregarPessoal(); renderApp();
+      };
+    });
+    lista.querySelectorAll('.btnEditarPendencia').forEach(btn=>{
+      btn.onclick = ()=>{
+        state.editandoPendenciaId = btn.dataset.id;
+        renderPendencias();
+      };
+    });
+    lista.querySelectorAll('.btnCancelarEdicaoPendencia').forEach(btn=>{
+      btn.onclick = ()=>{
+        state.editandoPendenciaId = null;
+        renderPendencias();
+      };
+    });
+    lista.querySelectorAll('.btnSalvarEdicaoPendencia').forEach(btn=>{
+      btn.onclick = async ()=>{
+        const id = btn.dataset.id;
+        const categoria = lista.querySelector(`.editCategoria[data-id="${id}"]`).value.trim() || 'Geral';
+        const descricao = lista.querySelector(`.editDescricao[data-id="${id}"]`).value.trim();
+        const prazo = lista.querySelector(`.editPrazo[data-id="${id}"]`).value || null;
+        if(!descricao){ alert('Escreva a pendência.'); return; }
+        const { error } = await sb.from('pendencias').update({ categoria, descricao, prazo }).eq('id', id);
+        if(error){ alert('Erro: '+error.message); return; }
+        state.editandoPendenciaId = null;
         await carregarPessoal(); renderApp();
       };
     });
