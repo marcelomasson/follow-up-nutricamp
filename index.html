@@ -895,12 +895,22 @@ async function enviarRecado(){
   const destinatario = document.querySelector('input[name="destinatario"]:checked')?.value || 'um';
   if(!mensagem){ alert('Escreva a mensagem.'); return; }
   const alvos = destinatario==='todos' ? state.vendedores.map(v=>v.id) : [state.selecionado];
-  if(alvos.length===0 || !alvos[0]){ alert('Nenhum vendedor disponível.'); return; }
+  if(alvos.length===0 || !alvos[0]){ alert('Nenhum vendedor disponível — verifique se há uma vendedora selecionada no topo da tela.'); return; }
+  const nomeAlvo = destinatario==='todos' ? 'todos os vendedores' : nomeVendedorSelecionado();
   const linhas = alvos.map(vendedor_id => ({ vendedor_id, remetente_id: state.perfil.id, mensagem, tipo }));
-  const { error } = await sb.from('recados').insert(linhas);
-  if(error){ alert('Erro: '+error.message); return; }
-  document.getElementById('novoRecado').value='';
-  await carregarTudo(); renderApp();
+  const btn = document.getElementById('btnAddRecado');
+  if(btn){ btn.disabled = true; btn.textContent = 'Enviando...'; }
+  try {
+    const { error } = await sb.from('recados').insert(linhas);
+    if(error){ alert('Erro ao enviar o recado: '+error.message); return; }
+    document.getElementById('novoRecado').value='';
+    await carregarTudo(); renderApp();
+    alert(`Recado enviado para ${nomeAlvo}.`);
+  } catch(e){
+    alert('Falha de conexão ao enviar o recado. Tente novamente. Detalhe: '+(e?.message || e));
+  } finally {
+    if(btn){ btn.disabled = false; btn.textContent = 'Enviar'; }
+  }
 }
 
 async function marcarRecadoLido(id){
