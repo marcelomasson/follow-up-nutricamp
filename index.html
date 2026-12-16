@@ -196,8 +196,42 @@
   .msg-mini p{margin:0;white-space:pre-wrap;}
   .msg-mini button{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--cinza);cursor:pointer;font-size:11px;}
   .msg-mini.lido{opacity:.6;}
-  @media(max-width:860px){ .agenda-layout{flex-direction:column;} .agenda-sidebar{width:100%;} }
-  @media(max-width:520px){ .topbar .titulo-topo{font-size:14.5px;} nav.mobile-nav button{font-size:11.5px;padding:10px 3px;} .msg-bolha{max-width:88%;} }
+
+  /* CONVERSAS (chat interno, todo mundo com todo mundo) */
+  .conversas-layout{display:flex;gap:16px;align-items:flex-start;}
+  .conversas-lista{width:250px;flex-shrink:0;background:var(--fundo-alt);border-radius:12px;padding:8px;max-height:560px;overflow-y:auto;}
+  .contato-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:none;border-radius:9px;padding:9px 10px;cursor:pointer;margin-bottom:2px;}
+  .contato-item:hover{background:#fff;}
+  .contato-item.ativo{background:#fff;box-shadow:var(--sombra);}
+  .avatar-mini{width:32px;height:32px;border-radius:50%;background:var(--gradiente-nutri);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;flex-shrink:0;}
+  .contato-info{flex:1;min-width:0;}
+  .contato-nome{font-size:13px;font-weight:600;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .contato-papel{font-size:10.5px;color:var(--cinza);text-transform:capitalize;}
+  .conversas-thread{flex:1;min-width:0;background:#fff;border:1px solid var(--cinza-claro);border-radius:12px;padding:14px;display:flex;flex-direction:column;min-height:420px;}
+  .thread-header{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--fundo-alt);margin-bottom:8px;}
+  .compose-box{display:flex;align-items:flex-end;gap:8px;margin-top:10px;border-top:1px solid var(--fundo-alt);padding-top:10px;flex-wrap:wrap;}
+  .compose-box textarea{flex:1;min-width:160px;min-height:40px;max-height:120px;}
+  .anexo-msg{margin:4px 0;}
+  .anexo-imagem{max-width:220px;border-radius:10px;display:block;}
+  .anexo-arquivo{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:inherit;text-decoration:underline;}
+  .anexo-carregando{font-size:12px;opacity:.75;}
+  @media(max-width:860px){ .conversas-layout{flex-direction:column;} .conversas-lista{width:100%;max-height:220px;} }
+
+  /* MINI-CALENDÁRIOS (mês anterior / próximo, só para espiar) */
+  .mini-meses{display:flex;flex-direction:column;gap:16px;}
+  .mini-mes{background:var(--fundo-alt);border-radius:12px;padding:12px;}
+  .mini-mes-titulo{font-weight:700;font-size:12.5px;color:#1f2937;margin-bottom:8px;text-align:center;text-transform:capitalize;}
+  .mini-mes-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+  .mini-mes-label{font-size:9px;color:var(--cinza);text-align:center;font-weight:700;}
+  .mini-mes-dia{font-size:10.5px;text-align:center;padding:4px 0;border-radius:5px;color:#374151;cursor:pointer;position:relative;}
+  .mini-mes-dia:hover{background:#eee;}
+  .mini-mes-dia.fora-mes{color:#cfcfd2;cursor:default;}
+  .mini-mes-dia.fora-mes:hover{background:none;}
+  .mini-mes-dia.hoje{background:var(--laranja);color:#fff;font-weight:700;}
+  .mini-mes-dia.tem-item::after{content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--coral);}
+  .mini-mes-dia.hoje.tem-item::after{background:#fff;}
+  @media(max-width:860px){ .agenda-layout{flex-direction:column;} .agenda-sidebar{width:100%;} .mini-meses{flex-direction:row;} .mini-mes{flex:1;} }
+  @media(max-width:520px){ .topbar .titulo-topo{font-size:14.5px;} nav.mobile-nav button{font-size:11.5px;padding:10px 3px;} .msg-bolha{max-width:88%;} .mini-meses{flex-direction:column;} }
 </style>
 </head>
 <body>
@@ -211,8 +245,10 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let state = {
   session: null, perfil: null, view: 'agenda',
   vendedores: [], selecionado: null, vendedoresVisiveis: [], agendaMes: null, diaSelecionado: null,
-  visitas: [], pendencias: [], recados: [], todosPerfis: [],
-  notas: [], lembretes: [], relatorios: [], editandoPendenciaId: null
+  visitas: [], recados: [], todosPerfis: [],
+  notas: [], lembretes: [], relatorios: [],
+  notebooks: [], notebookAberto: null, notebookStatus: '',
+  mensagens: [], contatos: [], conversaAberta: null, anexoSelecionado: null
 };
 
 const $app = document.getElementById('app');
@@ -314,9 +350,14 @@ async function fazerLogin(){
 }
 
 const PALETA_VENDEDORES = ['#2563eb','#e6432c','#16a34a','#9333ea','#0891b2','#ca8a04','#db2777','#4b5563'];
-function corVendedor(id){
-  const idx = state.vendedores.findIndex(v=>v.id===id);
+// Cor/nome por usuário (não só vendedoras) — a Agenda agora é de todo mundo,
+// então qualquer papel pode ser dono de um item nela.
+function corUsuario(id){
+  const idx = state.todosPerfis.findIndex(u=>u.id===id);
   return PALETA_VENDEDORES[idx>=0 ? idx % PALETA_VENDEDORES.length : 0];
+}
+function nomeUsuario(id){
+  return state.todosPerfis.find(u=>u.id===id)?.nome || '';
 }
 
 async function carregarPerfil(){
@@ -332,7 +373,7 @@ async function carregarPerfil(){
     state.vendedoresVisiveis = state.vendedores.map(v=>v.id);
   }
   state.view = 'agenda';
-  await Promise.all([ carregarTudo(), carregarPessoal() ]);
+  await Promise.all([ carregarTudo(), carregarPessoal(), carregarConversas(), carregarTodosPerfis() ]);
   renderApp();
 }
 
@@ -346,25 +387,20 @@ async function carregarTodosPerfis(){
   state.todosPerfis = data || [];
 }
 
-// Vendedor(a): só vê os dados dela (a RLS já garante isso, mas filtramos também
-// por vendedor_id para deixar explícito). Gestor (admin/coordenadora): busca de
-// TODAS as vendedoras de uma vez, sem precisar escolher uma por uma — a Agenda
-// mostra tudo sobreposto; Pendências e Recados continuam usando state.selecionado
-// para saber de qual caderno/conversa se trata.
+// Agenda agora é compartilhada: TODO MUNDO vê os itens de todo mundo (transparência
+// total, a pedido do Marcelo), então visitas sempre busca tudo, sem filtrar por
+// vendedor_id — a visibilidade de verdade é garantida pela RLS da tabela `visitas`.
+// Relatórios continuam privados por vendedora (o gestor escolhe de quem ver).
 async function carregarTudo(){
   const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
-  let qVisitas = sb.from('visitas').select('*').order('data_visita',{ascending:false});
-  let qRecados = sb.from('recados').select('*').order('criado_em',{ascending:false});
+  const qVisitas = sb.from('visitas').select('*').order('data_visita',{ascending:false});
   let qRelatorios = sb.from('relatorios_visita').select('*').order('criado_em',{ascending:false});
   if(!ehGestor){
-    if(!state.selecionado){ state.visitas=[]; state.recados=[]; state.relatorios=[]; return; }
-    qVisitas = qVisitas.eq('vendedor_id', state.selecionado);
-    qRecados = qRecados.eq('vendedor_id', state.selecionado);
+    if(!state.selecionado){ state.visitas=[]; state.relatorios=[]; return; }
     qRelatorios = qRelatorios.eq('vendedor_id', state.selecionado);
   }
-  const [v,r,rel] = await Promise.all([qVisitas, qRecados, qRelatorios]);
+  const [v,rel] = await Promise.all([qVisitas, qRelatorios]);
   state.visitas = v.data || [];
-  state.recados = r.data || [];
   state.relatorios = rel.data || [];
 }
 
@@ -373,14 +409,27 @@ async function carregarTudo(){
 // vendedora, funcionam como um bloco de notas individual.
 async function carregarPessoal(){
   const uid = state.perfil.id;
-  const [n,l,pd] = await Promise.all([
+  const [n,l,nb] = await Promise.all([
     sb.from('notas_agenda').select('*').eq('autor_id', uid).order('criado_em',{ascending:false}),
     sb.from('lembretes_pessoais').select('*').eq('autor_id', uid).order('data_alerta'),
-    sb.from('pendencias').select('*').eq('vendedor_id', uid).order('concluida').order('prazo')
+    sb.from('pendencias_notas').select('*').eq('vendedor_id', uid).order('categoria')
   ]);
   state.notas = n.data || [];
   state.lembretes = l.data || [];
-  state.pendencias = pd.data || [];
+  state.notebooks = nb.data || [];
+}
+
+// Conversas: todos os contatos (todo mundo fala com todo mundo) + mensagens
+// próprias (enviadas ou recebidas). O admin também enxerga tudo (supervisão),
+// via RLS — aqui buscamos só o que já vem liberado pelo banco.
+async function carregarConversas(){
+  const uid = state.perfil.id;
+  const [perfisRes, msgsRes] = await Promise.all([
+    sb.from('perfis').select('*').neq('id', uid).order('nome'),
+    sb.from('mensagens').select('*').or(`remetente_id.eq.${uid},destinatario_id.eq.${uid}`).order('criado_em')
+  ]);
+  state.contatos = perfisRes.data || [];
+  state.mensagens = msgsRes.data || [];
 }
 
 function nomeVendedorSelecionado(){
@@ -405,7 +454,7 @@ function temRascunhoAtivo(){
 
 async function aoReceberMudancaRealtime(){
   if(!state.perfil) return;
-  await carregarTudo();
+  await Promise.all([ carregarTudo(), carregarConversas() ]);
   if(temRascunhoAtivo()) return;
   renderApp();
 }
@@ -414,8 +463,8 @@ function iniciarRealtime(){
   if(canalRealtime || !state.perfil) return;
   canalRealtime = sb.channel('followup-nutricamp-mudancas')
     .on('postgres_changes', { event:'*', schema:'public', table:'visitas' }, aoReceberMudancaRealtime)
-    .on('postgres_changes', { event:'*', schema:'public', table:'recados' }, aoReceberMudancaRealtime)
     .on('postgres_changes', { event:'*', schema:'public', table:'relatorios_visita' }, aoReceberMudancaRealtime)
+    .on('postgres_changes', { event:'*', schema:'public', table:'mensagens' }, aoReceberMudancaRealtime)
     .subscribe();
 }
 
@@ -423,7 +472,7 @@ async function encerrarRealtime(){
   if(canalRealtime){ await sb.removeChannel(canalRealtime); canalRealtime = null; }
 }
 
-const ICONES_ABA = { agenda:'📅', pendencias:'🗒️', recados:'✉️', relatorios:'📋', usuarios:'👥' };
+const ICONES_ABA = { agenda:'📅', pendencias:'🗒️', conversas:'💬', relatorios:'📋', usuarios:'👥' };
 
 function iniciaisNome(nome){
   return (nome||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase();
@@ -433,10 +482,14 @@ function renderApp(){
   const p = state.perfil;
   const ehGestor = p.papel==='admin' || p.papel==='coordenadora';
   const abas = ehGestor
-    ? [['agenda','Agenda'],['pendencias','Pendências'],['recados','Recados'],['relatorios','Relatórios']].concat(p.papel==='admin' ? [['usuarios','Usuários']] : [])
-    : [['agenda','Agenda'],['pendencias','Pendências'],['recados','Recados'],['relatorios','Relatórios']];
+    ? [['agenda','Agenda'],['pendencias','Pendências'],['conversas','Conversas'],['relatorios','Relatórios']].concat(p.papel==='admin' ? [['usuarios','Usuários']] : [])
+    : [['agenda','Agenda'],['pendencias','Pendências'],['conversas','Conversas'],['relatorios','Relatórios']];
 
-  const naoLidos = p.papel==='vendedor' ? state.recados.filter(r=>!r.lido).length : 0;
+  // Conversas: badge de não lidas vale para qualquer papel (todo mundo fala com todo mundo).
+  const naoLidos = state.mensagens.filter(m=>m.destinatario_id===p.id && !m.lido).length;
+  // Relatórios: aviso para a gestão (admin/coordenadora) quando houver relatório sem resposta.
+  const relatoriosPendentes = ehGestor ? state.relatorios.filter(r=>!r.resposta).length : 0;
+  const mostrarAvisos = (naoLidos>0 && state.view!=='conversas') || (relatoriosPendentes>0 && state.view!=='relatorios');
   const tituloAba = abas.find(([id])=>id===state.view)?.[1] || '';
 
   $app.innerHTML = `
@@ -450,7 +503,8 @@ function renderApp(){
           ${abas.map(([id,label])=>`
             <button data-view="${id}" class="${state.view===id?'ativo':''}">
               <span class="ic">${ICONES_ABA[id]||'•'}</span>${label}
-              ${id==='recados'&&naoLidos>0?`<span class="badge-contagem">${naoLidos}</span>`:''}
+              ${id==='conversas'&&naoLidos>0?`<span class="badge-contagem">${naoLidos}</span>`:''}
+              ${id==='relatorios'&&relatoriosPendentes>0?`<span class="badge-contagem">${relatoriosPendentes}</span>`:''}
             </button>`).join('')}
         </nav>
         <div class="sidebar-rodape">
@@ -471,9 +525,9 @@ function renderApp(){
             <button id="btnSair">Sair</button>
           </div>
         </div>
-        <nav class="mobile-nav">${abas.map(([id,label])=>`<button data-view="${id}" class="${state.view===id?'ativo':''}">${ICONES_ABA[id]||''} ${label}${id==='recados'&&naoLidos>0?` (${naoLidos})`:''}</button>`).join('')}</nav>
-        ${p.papel==='vendedor' && naoLidos>0 && state.view!=='agenda' ? `<div class="postits" id="postitsTopo"></div>` : ''}
-        ${ehGestor && ['recados','relatorios'].includes(state.view) ? `<div class="conteudo seletor">
+        <nav class="mobile-nav">${abas.map(([id,label])=>`<button data-view="${id}" class="${state.view===id?'ativo':''}">${ICONES_ABA[id]||''} ${label}${id==='conversas'&&naoLidos>0?` (${naoLidos})`:''}${id==='relatorios'&&relatoriosPendentes>0?` (${relatoriosPendentes})`:''}</button>`).join('')}</nav>
+        ${mostrarAvisos ? `<div class="postits" id="postitsTopo"></div>` : ''}
+        ${ehGestor && state.view==='relatorios' ? `<div class="conteudo seletor">
             <label style="font-size:12px;color:var(--cinza);display:block;margin-bottom:4px;">Vendedor(a)</label>
             <select id="seletorVendedor">${state.vendedores.map(v=>`<option value="${v.id}" ${v.id===state.selecionado?'selected':''}>${v.nome}</option>`).join('')}</select>
           </div>` : ''}
@@ -489,11 +543,11 @@ function renderApp(){
   const sel = document.getElementById('seletorVendedor');
   if(sel){ sel.onchange = async ()=>{ state.selecionado = sel.value; renderApp(); }; }
 
-  if(p.papel==='vendedor' && naoLidos>0 && state.view!=='agenda'){ renderPostitsTopo(); }
+  if(mostrarAvisos){ renderPostitsTopo(); }
 
   if(state.view==='agenda') renderAgenda();
   else if(state.view==='pendencias') renderPendencias();
-  else if(state.view==='recados') renderRecados();
+  else if(state.view==='conversas') renderConversas();
   else if(state.view==='relatorios') renderRelatorios();
   else if(state.view==='usuarios') renderUsuarios();
 
@@ -502,14 +556,40 @@ function renderApp(){
 
 function renderPostitsTopo(){
   const box = document.getElementById('postitsTopo');
-  const naoLidos = state.recados.filter(r=>!r.lido);
-  box.innerHTML = naoLidos.map(r=>`
-    <div class="postit">
-      <button data-id="${r.id}" class="marcarLido">✕ marcar como lido</button>
-      <div class="meta">${r.tipo.replace('_',' ')} · ${new Date(r.criado_em).toLocaleDateString('pt-BR')}</div>
-      <p>${escapeHtml(r.mensagem)}</p>
-    </div>`).join('');
-  box.querySelectorAll('.marcarLido').forEach(b=>b.onclick=()=>marcarRecadoLido(b.dataset.id));
+  if(!box) return;
+  const uid = state.perfil.id;
+  const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
+  let html = '';
+  if(state.view!=='conversas'){
+    const porContato = {};
+    state.mensagens.forEach(m=>{ if(m.destinatario_id===uid && !m.lido){ porContato[m.remetente_id] = (porContato[m.remetente_id]||0)+1; } });
+    html += Object.keys(porContato).map(cid=>{
+      const nome = state.contatos.find(c=>c.id===cid)?.nome || '—';
+      return `
+      <div class="postit">
+        <button data-id="${cid}" class="abrirConversaPostit">abrir conversa</button>
+        <div class="meta">💬 mensagem de ${escapeHtml(nome)}</div>
+        <p>${porContato[cid]} mensagem(ns) não lida(s)</p>
+      </div>`;
+    }).join('');
+  }
+  if(ehGestor && state.view!=='relatorios'){
+    const pendentes = state.relatorios.filter(r=>!r.resposta);
+    if(pendentes.length>0){
+      html += `
+      <div class="postit" style="border-color:#bcd4f7;border-left-color:#2563eb;background:#eef5ff;">
+        <button class="abrirRelatoriosPostit">ver relatórios</button>
+        <div class="meta" style="color:#2563eb;">📋 relatórios aguardando leitura</div>
+        <p>${pendentes.length} relatório(s) de visita aguardando leitura/resposta.</p>
+      </div>`;
+    }
+  }
+  box.innerHTML = html;
+  box.querySelectorAll('.abrirConversaPostit').forEach(b=>{
+    b.onclick = ()=>{ state.view='conversas'; state.conversaAberta=b.dataset.id; renderApp(); };
+  });
+  const btnRel = box.querySelector('.abrirRelatoriosPostit');
+  if(btnRel){ btnRel.onclick = ()=>{ state.view='relatorios'; renderApp(); }; }
 }
 
 function escapeHtml(s){
@@ -522,10 +602,19 @@ function escapeHtml(s){
 }
 
 // ---------- AGENDA (calendário mensal, sobrepondo todas as vendedoras para o gestor) ----------
+// Tipos genéricos de item de agenda — além de "visita", qualquer coisa pode ir
+// na agenda (tarefa, consulta médica, video call, etc). Fica tudo na tabela
+// `visitas` (coluna `tipo`), reaproveitando `cliente` como título do item.
+const TIPOS_ITEM_AGENDA = {
+  visita: { label: 'Visita a cliente', icone: '🚗' },
+  tarefa: { label: 'Tarefa / a fazer', icone: '✅' },
+  consulta_medica: { label: 'Consulta médica', icone: '🩺' },
+  video_call: { label: 'Video call', icone: '🎥' },
+  outro: { label: 'Outro', icone: '📌' },
+};
+
 function renderAgenda(){
   const miolo = document.getElementById('miolo');
-  const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
-  const podeCriarVisita = state.perfil.papel==='admin' || state.perfil.papel==='vendedor';
   const hojeISO = isoLocal(new Date());
 
   if(!state.agendaMes){ const hoje = new Date(); state.agendaMes = isoLocal(new Date(hoje.getFullYear(), hoje.getMonth(), 1)); }
@@ -533,46 +622,32 @@ function renderAgenda(){
   const ref = new Date(state.agendaMes+'T00:00:00');
   const dias = gerarGradeMes(ref);
 
-  const visivelVendedor = (id) => !ehGestor || state.vendedoresVisiveis.includes(id);
-
-  const visitasPorDia = {};
-  const notasPorDia = {};
-  state.visitas.forEach(v=>{ if(visivelVendedor(v.vendedor_id)){ (visitasPorDia[v.data_visita]=visitasPorDia[v.data_visita]||[]).push(v); } });
-  state.notas.forEach(n=>{ if(n.data){ (notasPorDia[n.data]=notasPorDia[n.data]||[]).push(n); } });
-
-  const naoLidos = state.recados.filter(r=>!r.lido).length;
+  // Agenda compartilhada: todo mundo que logar vê tudo que está aqui.
+  const itensPorDia = {};
+  state.visitas.forEach(v=>{ (itensPorDia[v.data_visita]=itensPorDia[v.data_visita]||[]).push(v); });
 
   miolo.innerHTML = `
     <div class="agenda-layout">
       <div class="agenda-main">
-        ${ehGestor ? `
-        <div class="legenda-vendedores">
-          ${state.vendedores.map(v=>`
-            <button class="pill-vendedor ${state.vendedoresVisiveis.includes(v.id)?'ativo':''}" data-id="${v.id}">
-              <span class="dot" style="background:${corVendedor(v.id)}"></span>${escapeHtml(v.nome)}
-            </button>`).join('')}
-        </div>` : ''}
         <div class="semana-nav">
           <button class="btn secundario pequeno" id="mesAnterior">‹ Anterior</button>
           <div class="semana-label">${nomeMesAno(ref)}</div>
           <button class="btn secundario pequeno" id="mesHoje">Hoje</button>
           <button class="btn secundario pequeno" id="mesProximo">Próximo ›</button>
         </div>
+        <p style="font-size:12px;color:var(--cinza);margin:-8px 0 12px;">Agenda compartilhada: tudo que é colocado aqui fica visível para todo mundo que logar.</p>
         <div class="grade-mes">
           ${['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(n=>`<div class="dia-semana-label">${n}</div>`).join('')}
           ${dias.map(d=>{
             const iso = isoLocal(d);
             const noMes = d.getMonth()===ref.getMonth();
-            const evts = (visitasPorDia[iso]||[]);
-            const notas = (notasPorDia[iso]||[]);
-            const total = evts.length + notas.length;
+            const evts = (itensPorDia[iso]||[]);
             return `
             <div class="dia-mes ${iso===hojeISO?'hoje':''} ${!noMes?'fora-mes':''} ${iso===state.diaSelecionado?'selecionado':''}" data-dia="${iso}">
               <div class="dia-mes-num">${d.getDate()}</div>
               <div class="dia-mes-pontos">
-                ${evts.slice(0,3).map(v=>`<span class="ponto" style="background:${ehGestor?corVendedor(v.vendedor_id):corStatus(v.status)}"></span>`).join('')}
-                ${notas.length ? `<span class="ponto ponto-nota"></span>` : ''}
-                ${total>3 ? `<span class="mais-itens">+${total-3}</span>` : ''}
+                ${evts.slice(0,3).map(v=>`<span class="ponto" style="background:${corUsuario(v.vendedor_id)}" title="${TIPOS_ITEM_AGENDA[v.tipo]?.label||''}"></span>`).join('')}
+                ${evts.length>3 ? `<span class="mais-itens">+${evts.length-3}</span>` : ''}
               </div>
             </div>`;
           }).join('')}
@@ -580,14 +655,7 @@ function renderAgenda(){
         <div class="dia-detalhe" id="diaDetalhe"></div>
       </div>
       <div class="agenda-sidebar">
-        <div class="sidebar-titulo">📌 Recados${naoLidos>0?` <span class="badge-contagem">${naoLidos}</span>`:''}</div>
-        <div id="sidebarRecados"></div>
-        <div class="sidebar-titulo" style="margin-top:22px;">📝 Minhas notas</div>
-        <div class="nota-form" style="display:flex;margin-bottom:10px;">
-          <textarea id="notaGeralTxt" placeholder="Anote qualquer coisa aqui... sem precisar de data"></textarea>
-          <button class="btn pequeno" id="btnAddNotaGeral">Adicionar nota</button>
-        </div>
-        <div id="notasGerais"></div>
+        <div class="mini-meses" id="miniMeses"></div>
       </div>
     </div>
   `;
@@ -596,80 +664,91 @@ function renderAgenda(){
   document.getElementById('mesProximo').onclick = ()=>{ state.agendaMes = isoLocal(addMeses(ref,1)); renderAgenda(); };
   document.getElementById('mesHoje').onclick = ()=>{ const h=new Date(); state.agendaMes = isoLocal(new Date(h.getFullYear(),h.getMonth(),1)); state.diaSelecionado = hojeISO; renderAgenda(); };
 
-  miolo.querySelectorAll('.pill-vendedor').forEach(btn=>{
-    btn.onclick = ()=>{
-      const id = btn.dataset.id;
-      const set = new Set(state.vendedoresVisiveis);
-      if(set.has(id)) set.delete(id); else set.add(id);
-      state.vendedoresVisiveis = [...set];
-      renderAgenda();
-    };
-  });
-
   miolo.querySelectorAll('.dia-mes').forEach(cel=>{
     cel.onclick = ()=>{ state.diaSelecionado = cel.dataset.dia; renderAgenda(); };
   });
 
-  renderDiaDetalhe(podeCriarVisita, ehGestor);
-  document.getElementById('btnAddNotaGeral').onclick = criarNotaGeral;
-
-  renderSidebarRecados();
-  renderNotasGerais();
+  renderMiniMeses(ref, itensPorDia);
+  renderDiaDetalhe();
 }
 
-function renderDiaDetalhe(podeCriarVisita, ehGestor){
+// Miniaturas do mês anterior e do próximo, só para espiar — clicar num dia
+// delas pula direto para aquele mês/dia no calendário principal.
+function renderMiniMeses(ref, itensPorDia){
+  const box = document.getElementById('miniMeses');
+  if(!box) return;
+  const hojeISO = isoLocal(new Date());
+  const montar = (refMes) => {
+    const dias = gerarGradeMes(refMes);
+    return `
+    <div class="mini-mes" data-ref="${isoLocal(refMes)}">
+      <div class="mini-mes-titulo">${nomeMesAno(refMes)}</div>
+      <div class="mini-mes-grade">
+        ${['D','S','T','Q','Q','S','S'].map(n=>`<div class="mini-mes-label">${n}</div>`).join('')}
+        ${dias.map(d=>{
+          const iso = isoLocal(d);
+          const noMes = d.getMonth()===refMes.getMonth();
+          const mesDoDia = isoLocal(new Date(d.getFullYear(), d.getMonth(), 1));
+          const tem = !!(itensPorDia[iso]||[]).length;
+          return `<div class="mini-mes-dia ${!noMes?'fora-mes':''} ${iso===hojeISO?'hoje':''} ${tem?'tem-item':''}" data-dia="${iso}" data-mes="${mesDoDia}">${d.getDate()}</div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  };
+  box.innerHTML = montar(addMeses(ref,-1)) + montar(addMeses(ref,1));
+  box.querySelectorAll('.mini-mes-dia').forEach(cel=>{
+    cel.onclick = ()=>{ state.agendaMes = cel.dataset.mes; state.diaSelecionado = cel.dataset.dia; renderAgenda(); };
+  });
+}
+
+function renderDiaDetalhe(){
   const box = document.getElementById('diaDetalhe');
   if(!box) return;
   const iso = state.diaSelecionado;
-  const visivelVendedor = (id) => !ehGestor || state.vendedoresVisiveis.includes(id);
-  const evts = state.visitas.filter(v=>v.data_visita===iso && visivelVendedor(v.vendedor_id)).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
-  const notas = state.notas.filter(n=>n.data===iso);
+  const evts = state.visitas.filter(v=>v.data_visita===iso).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
 
   box.innerHTML = `
     <div class="dia-detalhe-titulo">${fmtDataLonga(iso)}</div>
     <div id="detalheVisitas"></div>
-    ${podeCriarVisita ? `<button class="btn pequeno" id="btnNovaVisita" style="margin-top:6px;">+ Nova visita neste dia</button>
-    <div class="form-row" id="formNovaVisita">
-      <input type="text" id="novoCliente" placeholder="Cliente / fazenda">
-      ${ehGestor ? `<select id="novoVendedor">${state.vendedores.map(v=>`<option value="${v.id}">${escapeHtml(v.nome)}</option>`).join('')}</select>` : ''}
-      <input type="time" id="novaHora">
-      <button class="btn" id="btnAddVisita">Agendar</button>
-    </div>` : ''}
-    <div id="detalheNotas" style="margin-top:14px;"></div>
-    <button class="btn-add-dia" id="btnMostrarFormNota" style="margin-top:6px;">+ nota neste dia</button>
-    <div class="nota-form" id="notaFormDia">
-      <textarea id="notaTxtDia" placeholder="Escreva o que quiser aqui..."></textarea>
-      <button class="btn pequeno" id="btnSalvarNotaDia">Salvar</button>
+    <button class="btn pequeno" id="btnNovoItem" style="margin-top:6px;">+ Adicionar nesse dia</button>
+    <div class="form-row" id="formNovoItem" style="flex-direction:column;align-items:stretch;">
+      <select id="novoTipoItem">${Object.entries(TIPOS_ITEM_AGENDA).map(([v,t])=>`<option value="${v}">${t.icone} ${t.label}</option>`).join('')}</select>
+      <input type="text" id="novoTitulo" placeholder="Título (ex: Visita Fazenda Boa Vista, Dentista, Reunião com fornecedor...)">
+      <div class="linha" style="gap:10px;">
+        <input type="time" id="novaHora">
+        <button class="btn" id="btnAddItem">Adicionar</button>
+      </div>
     </div>
   `;
 
   const boxV = document.getElementById('detalheVisitas');
   if(evts.length===0){
-    boxV.innerHTML = `<div class="vazio" style="padding:14px 4px;">Nenhuma visita neste dia.</div>`;
+    boxV.innerHTML = `<div class="vazio" style="padding:14px 4px;">Nada agendado neste dia.</div>`;
   } else {
     boxV.innerHTML = evts.map(v=>{
+      const tipo = TIPOS_ITEM_AGENDA[v.tipo] || TIPOS_ITEM_AGENDA.outro;
       const podeEditarEsta = state.perfil.papel==='admin' || v.vendedor_id===state.perfil.id;
-      const nomeV = ehGestor ? (state.vendedores.find(x=>x.id===v.vendedor_id)?.nome || '') : '';
+      const nomeDono = nomeUsuario(v.vendedor_id);
       return `
-      <div class="card" style="border-left:4px solid ${ehGestor?corVendedor(v.vendedor_id):corStatus(v.status)};">
+      <div class="card" style="border-left:4px solid ${corUsuario(v.vendedor_id)};">
         <div class="linha">
-          <h4>${v.hora?v.hora.slice(0,5)+' · ':''}${escapeHtml(v.cliente)}${nomeV?` <span style="font-weight:400;font-size:11.5px;color:var(--cinza);">(${escapeHtml(nomeV)})</span>`:''}</h4>
+          <h4>${tipo.icone} ${v.hora?v.hora.slice(0,5)+' · ':''}${escapeHtml(v.cliente)}${nomeDono?` <span style="font-weight:400;font-size:11.5px;color:var(--cinza);">(${escapeHtml(nomeDono)})</span>`:''}</h4>
           ${tagStatus(v.status)}
         </div>
-        ${v.relatorio ? `<div class="evento-relatorio"><b>Relatório:</b> ${escapeHtml(v.relatorio)}</div>` : ''}
+        ${v.relatorio ? `<div class="evento-relatorio"><b>Anotações:</b> ${escapeHtml(v.relatorio)}</div>` : ''}
         ${podeEditarEsta ? `
           <details style="margin-top:8px;">
-            <summary style="cursor:pointer;font-size:12.5px;color:var(--laranja);">Atualizar visita</summary>
+            <summary style="cursor:pointer;font-size:12.5px;color:var(--laranja);">Atualizar</summary>
             <div style="margin-top:8px;">
               <select data-id="${v.id}" class="selStatus">
                 <option value="planejada" ${v.status==='planejada'?'selected':''}>Planejada</option>
                 <option value="realizada" ${v.status==='realizada'?'selected':''}>Realizada</option>
                 <option value="cancelada" ${v.status==='cancelada'?'selected':''}>Cancelada</option>
               </select>
-              <textarea data-id="${v.id}" class="txtRelatorio" placeholder="Relatório da visita...">${v.relatorio||''}</textarea>
+              <textarea data-id="${v.id}" class="txtRelatorio" placeholder="Anotações...">${v.relatorio||''}</textarea>
               <div class="linha" style="margin-top:6px;">
                 <button class="btn pequeno btnSalvarVisita" data-id="${v.id}">Salvar</button>
-                <button class="btn pequeno perigo btnApagarVisita" data-id="${v.id}">Excluir visita</button>
+                <button class="btn pequeno perigo btnApagarVisita" data-id="${v.id}">Excluir</button>
               </div>
             </div>
           </details>` : ''}
@@ -679,101 +758,19 @@ function renderDiaDetalhe(podeCriarVisita, ehGestor){
     boxV.querySelectorAll('.btnApagarVisita').forEach(btn=>{ btn.onclick = ()=>apagarVisita(btn.dataset.id); });
   }
 
-  const boxN = document.getElementById('detalheNotas');
-  boxN.innerHTML = notas.length===0 ? '' : notas.map(n=>`
-    <div class="postit" style="background:#f4f0ff;border-color:#c9bdf0;border-left-color:#8b6fd6;">
-      <button data-id="${n.id}" class="btnApagarNota">✕</button>
-      <div class="meta" style="color:#5b3fa8;">nota</div>
-      <p>${escapeHtml(n.texto)}</p>
-    </div>`).join('');
-  boxN.querySelectorAll('.btnApagarNota').forEach(b=>b.onclick=()=>apagarNota(b.dataset.id));
-
-  if(podeCriarVisita){
-    const btnNova = document.getElementById('btnNovaVisita');
-    const form = document.getElementById('formNovaVisita');
-    btnNova.onclick = ()=>{ form.style.display = form.style.display==='flex' ? 'none' : 'flex'; };
-    document.getElementById('btnAddVisita').onclick = criarVisita;
-  }
-  document.getElementById('btnMostrarFormNota').onclick = ()=>{
-    const f = document.getElementById('notaFormDia');
-    f.style.display = f.style.display==='flex' ? 'none' : 'flex';
-  };
-  document.getElementById('btnSalvarNotaDia').onclick = ()=>criarNotaAgenda(iso);
-}
-
-function renderNotasGerais(){
-  const box = document.getElementById('notasGerais');
-  if(!box) return;
-  const gerais = state.notas.filter(n=>!n.data).slice().sort((a,b)=> new Date(b.criado_em)-new Date(a.criado_em));
-  if(gerais.length===0){
-    box.innerHTML = `<div class="vazio" style="padding:10px 4px;font-size:12px;">Nada por aqui ainda.</div>`;
-    return;
-  }
-  box.innerHTML = gerais.map(n=>`
-    <div class="postit" style="background:#f4f0ff;border-color:#c9bdf0;border-left-color:#8b6fd6;">
-      <button data-id="${n.id}" class="btnApagarNotaGeral" title="apagar">✕</button>
-      <div class="meta" style="color:#5b3fa8;">${new Date(n.criado_em).toLocaleDateString('pt-BR')}</div>
-      <p>${escapeHtml(n.texto)}</p>
-    </div>`).join('');
-  box.querySelectorAll('.btnApagarNotaGeral').forEach(b=>b.onclick=()=>apagarNota(b.dataset.id));
-}
-
-async function criarNotaAgenda(dataIso){
-  const campo = document.getElementById('notaTxtDia');
-  const texto = campo.value.trim();
-  if(!texto) return;
-  const { error } = await sb.from('notas_agenda').insert({ autor_id: state.perfil.id, data: dataIso, texto });
-  if(error){ alert('Erro: '+error.message); return; }
-  await carregarPessoal(); renderAgenda();
-}
-
-async function criarNotaGeral(){
-  const campo = document.getElementById('notaGeralTxt');
-  const texto = campo.value.trim();
-  if(!texto) return;
-  const { error } = await sb.from('notas_agenda').insert({ autor_id: state.perfil.id, data: null, texto });
-  if(error){ alert('Erro: '+error.message); return; }
-  await carregarPessoal(); renderAgenda();
-}
-
-async function apagarNota(id){
-  await sb.from('notas_agenda').delete().eq('id', id);
-  await carregarPessoal(); renderAgenda();
-}
-
-function renderSidebarRecados(){
-  const box = document.getElementById('sidebarRecados');
-  if(!box) return;
-  const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
-  const lista = state.recados.slice().sort((a,b)=> (a.lido===b.lido?0:(a.lido?1:-1)) || (new Date(b.criado_em)-new Date(a.criado_em)));
-  if(lista.length===0){
-    box.innerHTML = `<div class="vazio" style="padding:16px 4px;">Nenhum recado por aqui ainda.</div>`;
-  } else {
-    box.innerHTML = lista.slice(0,8).map(r=>{
-      const nomeV = ehGestor ? (state.vendedores.find(v=>v.id===r.vendedor_id)?.nome || '') : '';
-      return `
-      <div class="msg-mini ${r.lido?'lido':''}">
-        ${!ehGestor && !r.lido ? `<button data-id="${r.id}" class="marcarLidoSidebar">✕</button>` : ''}
-        <div class="meta">${r.tipo.replace('_',' ')} · ${new Date(r.criado_em).toLocaleDateString('pt-BR')}${nomeV?` · ${escapeHtml(nomeV)}`:''}</div>
-        <p>${escapeHtml(r.mensagem)}</p>
-      </div>`;
-    }).join('');
-    box.querySelectorAll('.marcarLidoSidebar').forEach(b=>b.onclick=()=>marcarRecadoLido(b.dataset.id));
-  }
-  box.insertAdjacentHTML('beforeend', `<div style="text-align:center;margin-top:10px;"><button class="btn secundario pequeno" id="btnVerTodosRecados">Ver todos / enviar recado</button></div>`);
-  const verTodos = document.getElementById('btnVerTodosRecados');
-  if(verTodos) verTodos.onclick = ()=>{ state.view='recados'; renderApp(); };
+  const btnNovo = document.getElementById('btnNovoItem');
+  const form = document.getElementById('formNovoItem');
+  btnNovo.onclick = ()=>{ form.style.display = form.style.display==='flex' ? 'none' : 'flex'; };
+  document.getElementById('btnAddItem').onclick = criarVisita;
 }
 
 async function criarVisita(){
-  const cliente = document.getElementById('novoCliente').value.trim();
+  const cliente = document.getElementById('novoTitulo').value.trim();
+  const tipo = document.getElementById('novoTipoItem').value;
   const data_visita = state.diaSelecionado;
   const hora = document.getElementById('novaHora').value || null;
-  const seletorVend = document.getElementById('novoVendedor');
-  const vendedor_id = seletorVend ? seletorVend.value : state.perfil.id;
-  if(!cliente || !data_visita){ alert('Preencha o cliente.'); return; }
-  if(!vendedor_id){ alert('Escolha a vendedora.'); return; }
-  const { error } = await sb.from('visitas').insert({ vendedor_id, cliente, data_visita, hora });
+  if(!cliente || !data_visita){ alert('Escreva um título para o item.'); return; }
+  const { error } = await sb.from('visitas').insert({ vendedor_id: state.perfil.id, cliente, data_visita, hora, tipo });
   if(error){ alert('Erro ao salvar: '+error.message); return; }
   await carregarTudo(); renderAgenda();
 }
@@ -792,152 +789,120 @@ async function apagarVisita(id){
   await carregarTudo(); renderAgenda();
 }
 
-// ---------- PENDENCIAS (bloco de notas 100% pessoal, organizado por categoria) ----------
+// ---------- PENDENCIAS (caderno 100% pessoal: um bloco de texto por categoria,
+// estilo Notas do Mac — ninguém mais vê, nem o admin) ----------
+let timerAutosaveNotebook = null;
+
 function renderPendencias(){
   const miolo = document.getElementById('miolo');
-  const categoriasExistentes = [...new Set(state.pendencias.map(p=>p.categoria || 'Geral'))];
+  const notebooks = state.notebooks.slice().sort((a,b)=> a.categoria.localeCompare(b.categoria));
+  const aberto = state.notebookAberto ? notebooks.find(n=>n.id===state.notebookAberto) : null;
+
+  if(aberto){
+    miolo.innerHTML = `
+      <div class="linha" style="margin-bottom:10px;">
+        <button class="btn secundario pequeno" id="btnVoltarNotebooks">‹ Voltar</button>
+        <div style="flex:1;"></div>
+        <span id="statusNotebook" style="font-size:11.5px;color:var(--cinza);">${state.notebookStatus}</span>
+        <button class="btn pequeno perigo" id="btnApagarNotebook">Excluir categoria</button>
+      </div>
+      <div class="categoria-titulo" style="font-size:15px;">${escapeHtml(aberto.categoria)}</div>
+      <textarea id="textoNotebook" placeholder="Escreva o que quiser aqui — fica salvo automaticamente..." style="min-height:420px;font-size:14.5px;line-height:1.5;">${escapeHtml(aberto.conteudo)}</textarea>
+    `;
+    document.getElementById('btnVoltarNotebooks').onclick = ()=>{ state.notebookAberto = null; state.notebookStatus=''; renderPendencias(); };
+    document.getElementById('btnApagarNotebook').onclick = async ()=>{
+      await sb.from('pendencias_notas').delete().eq('id', aberto.id);
+      state.notebookAberto = null; state.notebookStatus='';
+      await carregarPessoal(); renderApp();
+    };
+    const campo = document.getElementById('textoNotebook');
+    campo.focus();
+    campo.selectionStart = campo.selectionEnd = campo.value.length;
+    const statusEl = document.getElementById('statusNotebook');
+    campo.addEventListener('input', ()=>{
+      statusEl.textContent = 'Escrevendo...';
+      clearTimeout(timerAutosaveNotebook);
+      timerAutosaveNotebook = setTimeout(()=>salvarNotebook(aberto.id, campo.value, statusEl), 1000);
+    });
+    campo.addEventListener('blur', ()=>{
+      clearTimeout(timerAutosaveNotebook);
+      salvarNotebook(aberto.id, campo.value, statusEl);
+    });
+    return;
+  }
 
   miolo.innerHTML = `
-    <p style="font-size:12px;color:var(--cinza);margin-top:-4px;">Seu bloco de notas pessoal — só você vê. Escreva uma categoria (empresa, assunto, cliente...) e liste o que precisa fazer nela.</p>
-    <div class="form-row" style="flex-direction:column;align-items:stretch;">
-      <input type="text" id="novaCategoria" placeholder="Categoria (ex: Alltech, Pessoal, Vendas...)" list="listaCategorias">
-      <datalist id="listaCategorias">${categoriasExistentes.map(c=>`<option value="${escapeHtml(c)}">`).join('')}</datalist>
-      <textarea id="novaDescricao" placeholder="Escreva a pendência — pode ser bem detalhado, quantas linhas precisar..."></textarea>
-      <div class="linha" style="gap:10px;">
-        <label style="font-size:12px;color:var(--cinza);">Prazo (opcional): <input type="date" id="novoPrazo" style="margin-left:4px;"></label>
-        <button class="btn" id="btnAddPendencia">Adicionar ao caderno</button>
-      </div>
+    <p style="font-size:12px;color:var(--cinza);margin-top:-4px;">Seu caderno pessoal — só você vê, nem o admin tem acesso. Cada categoria é uma página só sua, tipo Notas do Mac: clique para abrir e escrever à vontade.</p>
+    <div class="form-row">
+      <input type="text" id="novaCategoria" placeholder="Nova categoria (ex: Alltech, Pessoal, Vendas...)">
+      <button class="btn" id="btnNovaCategoria">+ Criar categoria</button>
     </div>
-    <div id="listaPendencias"></div>
+    <div id="listaNotebooks"></div>
   `;
-
-  const lista = document.getElementById('listaPendencias');
-  if(state.pendencias.length===0){
-    lista.innerHTML = `<div class="vazio">Nenhuma pendência no seu caderno ainda.</div>`;
+  const lista = document.getElementById('listaNotebooks');
+  if(notebooks.length===0){
+    lista.innerHTML = `<div class="vazio">Nenhuma categoria ainda — crie a primeira acima.</div>`;
   } else {
-    const grupos = {};
-    state.pendencias.forEach(pd=>{
-      const cat = pd.categoria || 'Geral';
-      (grupos[cat] = grupos[cat] || []).push(pd);
-    });
-    lista.innerHTML = Object.keys(grupos).sort().map(cat=>`
-      <div class="categoria-bloco">
-        <div class="categoria-titulo">${escapeHtml(cat)}</div>
-        ${grupos[cat].map(pd=> pd.id===state.editandoPendenciaId ? `
-          <div class="card">
-            <div class="form-row" style="flex-direction:column;align-items:stretch;">
-              <input type="text" class="editCategoria" data-id="${pd.id}" value="${escapeHtml(pd.categoria || 'Geral')}" list="listaCategorias">
-              <textarea class="editDescricao" data-id="${pd.id}">${escapeHtml(pd.descricao)}</textarea>
-              <div class="linha" style="gap:10px;">
-                <label style="font-size:12px;color:var(--cinza);">Prazo: <input type="date" class="editPrazo" data-id="${pd.id}" value="${pd.prazo || ''}" style="margin-left:4px;"></label>
-                <button class="btn pequeno btnSalvarEdicaoPendencia" data-id="${pd.id}">Salvar</button>
-                <button class="btn pequeno secundario btnCancelarEdicaoPendencia" data-id="${pd.id}">Cancelar</button>
-              </div>
-            </div>
-          </div>` : `
-          <div class="card">
-            <div class="linha">
-              <div class="checklist">
-                <input type="checkbox" class="chkConcluida" data-id="${pd.id}" ${pd.concluida?'checked':''}>
-                <span class="pendencia-texto ${pd.concluida?'concluida':''}">${escapeHtml(pd.descricao)}</span>
-              </div>
-              ${pd.prazo ? `<span style="font-size:12px;color:var(--cinza);white-space:nowrap;">prazo: ${fmtData(pd.prazo)}</span>` : ''}
-            </div>
-            <div style="text-align:right;margin-top:6px;">
-              <button class="btn pequeno btnEditarPendencia" data-id="${pd.id}">Editar</button>
-              <button class="btn pequeno perigo btnApagarPendencia" data-id="${pd.id}">Excluir</button>
-            </div>
-          </div>`).join('')}
-      </div>`).join('');
-    lista.querySelectorAll('.chkConcluida').forEach(chk=>{
-      chk.onchange = async ()=>{
-        await sb.from('pendencias').update({ concluida: chk.checked }).eq('id', chk.dataset.id);
-        await carregarPessoal(); renderApp();
-      };
-    });
-    lista.querySelectorAll('.btnApagarPendencia').forEach(btn=>{
-      btn.onclick = async ()=>{
-        await sb.from('pendencias').delete().eq('id', btn.dataset.id);
-        await carregarPessoal(); renderApp();
-      };
-    });
-    lista.querySelectorAll('.btnEditarPendencia').forEach(btn=>{
-      btn.onclick = ()=>{
-        state.editandoPendenciaId = btn.dataset.id;
-        renderPendencias();
-      };
-    });
-    lista.querySelectorAll('.btnCancelarEdicaoPendencia').forEach(btn=>{
-      btn.onclick = ()=>{
-        state.editandoPendenciaId = null;
-        renderPendencias();
-      };
-    });
-    lista.querySelectorAll('.btnSalvarEdicaoPendencia').forEach(btn=>{
-      btn.onclick = async ()=>{
-        const id = btn.dataset.id;
-        const categoria = lista.querySelector(`.editCategoria[data-id="${id}"]`).value.trim() || 'Geral';
-        const descricao = lista.querySelector(`.editDescricao[data-id="${id}"]`).value.trim();
-        const prazo = lista.querySelector(`.editPrazo[data-id="${id}"]`).value || null;
-        if(!descricao){ alert('Escreva a pendência.'); return; }
-        const { error } = await sb.from('pendencias').update({ categoria, descricao, prazo }).eq('id', id);
-        if(error){ alert('Erro: '+error.message); return; }
-        state.editandoPendenciaId = null;
-        await carregarPessoal(); renderApp();
-      };
+    lista.innerHTML = notebooks.map(nb=>{
+      const preview = (nb.conteudo||'').trim().split('\n')[0]?.slice(0,90) || '(vazio)';
+      return `
+      <div class="card notebook-card" data-id="${nb.id}" style="cursor:pointer;">
+        <div class="categoria-titulo">${escapeHtml(nb.categoria)}</div>
+        <div style="font-size:12.5px;color:var(--cinza);margin-top:6px;">${escapeHtml(preview)}</div>
+        <div style="font-size:10.5px;color:var(--cinza);margin-top:6px;">atualizado em ${new Date(nb.atualizado_em).toLocaleDateString('pt-BR')}</div>
+      </div>`;
+    }).join('');
+    lista.querySelectorAll('.notebook-card').forEach(card=>{
+      card.onclick = ()=>{ state.notebookAberto = card.dataset.id; state.notebookStatus=''; renderPendencias(); };
     });
   }
-  document.getElementById('btnAddPendencia').onclick = criarPendencia;
+  document.getElementById('btnNovaCategoria').onclick = criarNotebook;
 }
 
-async function criarPendencia(){
-  const categoria = document.getElementById('novaCategoria').value.trim() || 'Geral';
-  const descricao = document.getElementById('novaDescricao').value.trim();
-  const prazo = document.getElementById('novoPrazo').value || null;
-  if(!descricao){ alert('Escreva a pendência.'); return; }
-  const { error } = await sb.from('pendencias').insert({ vendedor_id: state.perfil.id, categoria, descricao, prazo, criado_por: state.perfil.id });
+async function salvarNotebook(id, conteudo, statusEl){
+  const { error } = await sb.from('pendencias_notas').update({ conteudo, atualizado_em: new Date().toISOString() }).eq('id', id);
+  const nb = state.notebooks.find(n=>n.id===id);
+  if(nb) nb.conteudo = conteudo;
+  if(statusEl){ statusEl.textContent = error ? 'Erro ao salvar' : `Salvo às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`; }
+}
+
+async function criarNotebook(){
+  const campo = document.getElementById('novaCategoria');
+  const categoria = campo.value.trim();
+  if(!categoria){ alert('Escreva o nome da categoria.'); return; }
+  const existente = state.notebooks.find(n=>n.categoria.toLowerCase()===categoria.toLowerCase());
+  if(existente){ state.notebookAberto = existente.id; renderPendencias(); return; }
+  const { data, error } = await sb.from('pendencias_notas').insert({ vendedor_id: state.perfil.id, categoria, conteudo:'' }).select().single();
   if(error){ alert('Erro: '+error.message); return; }
-  await carregarPessoal(); renderApp();
+  state.notebooks.push(data);
+  state.notebookAberto = data.id;
+  renderPendencias();
 }
 
-// ---------- RECADOS ----------
-function renderRecados(){
+// ---------- CONVERSAS (chat interno estilo WhatsApp — todo mundo fala com todo mundo) ----------
+function renderConversas(){
   const miolo = document.getElementById('miolo');
-  const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
   const hojeISO = isoLocal(new Date());
   const lembretesOrdenados = state.lembretes.slice().sort((a,b)=>
     (a.concluido===b.concluido?0:(a.concluido?1:-1)) || a.data_alerta.localeCompare(b.data_alerta));
+  const lembretesAbertos = lembretesOrdenados.filter(l=>!l.concluido).length;
 
   miolo.innerHTML = `
-    <div class="secao-titulo">🔔 Meus lembretes <span style="font-weight:400;font-size:11.5px;color:var(--cinza);">— só você vê, não é enviado a ninguém</span></div>
-    <div class="form-row">
-      <textarea id="novoLembreteTexto" placeholder="Me lembrar de..." style="flex:2;min-width:200px;"></textarea>
-      <input type="date" id="novoLembreteData" value="${hojeISO}">
-      <button class="btn" id="btnAddLembrete">Adicionar lembrete</button>
-    </div>
-    <div id="listaLembretes"></div>
-
-    <div class="secao-titulo">✉️ Recados${ehGestor ? '' : ' recebidos'}</div>
-    ${ehGestor ? `
-    <details class="bloco-opcional">
-      <summary>Enviar um recado para a equipe (só quando eu quiser)</summary>
-      <div style="padding-bottom:12px;">
-        <div class="destinatario-opcoes">
-          <label><input type="radio" name="destinatario" value="um" checked> Só ${escapeHtml(nomeVendedorSelecionado())}</label>
-          <label><input type="radio" name="destinatario" value="todos"> Todos os vendedores</label>
+    <details class="bloco-opcional" style="margin-bottom:14px;">
+      <summary>🔔 Meus lembretes${lembretesAbertos>0?` (${lembretesAbertos})`:''} — só você vê, não é enviado a ninguém</summary>
+      <div style="padding:10px 0 2px;">
+        <div class="form-row">
+          <textarea id="novoLembreteTexto" placeholder="Me lembrar de..." style="flex:2;min-width:200px;"></textarea>
+          <input type="date" id="novoLembreteData" value="${hojeISO}">
+          <button class="btn" id="btnAddLembrete">Adicionar lembrete</button>
         </div>
-        <div class="form-row" style="flex-direction:column;align-items:stretch;margin-bottom:0;">
-          <select id="tipoRecado">
-            <option value="dica_produto">Dica de produto</option>
-            <option value="aviso">Aviso</option>
-            <option value="geral">Recado geral</option>
-          </select>
-          <textarea id="novoRecado" placeholder="Escreva a mensagem..."></textarea>
-          <button class="btn" id="btnAddRecado" style="align-self:flex-start;">Enviar</button>
-        </div>
+        <div id="listaLembretes"></div>
       </div>
-    </details>` : ''}
-    <div class="conversa" id="listaRecados" style="margin-top:14px;"></div>
+    </details>
+    <div class="conversas-layout">
+      <div class="conversas-lista" id="conversasLista"></div>
+      <div class="conversas-thread" id="conversasThread"></div>
+    </div>
   `;
 
   const listaL = document.getElementById('listaLembretes');
@@ -975,41 +940,8 @@ function renderRecados(){
   }
   document.getElementById('btnAddLembrete').onclick = criarLembrete;
 
-  const recadosDoVendedor = (ehGestor ? state.recados.filter(r=>r.vendedor_id===state.selecionado) : state.recados)
-    .slice().sort((a,b)=> new Date(a.criado_em)-new Date(b.criado_em));
-  const lista = document.getElementById('listaRecados');
-  if(recadosDoVendedor.length===0){ lista.innerHTML = `<div class="msg-vazio">Nenhum recado por aqui ainda.</div>`; }
-  else {
-    const hojeFmt = fmtData(hojeISO);
-    let diaAnterior = null;
-    lista.innerHTML = recadosDoVendedor.map(r=>{
-      const minha = r.remetente_id === state.perfil.id;
-      const diaMsg = new Date(r.criado_em).toLocaleDateString('pt-BR');
-      const divisor = diaMsg!==diaAnterior ? `<div class="conversa-divisor"><span>${diaMsg===hojeFmt?'Hoje':diaMsg}</span></div>` : '';
-      diaAnterior = diaMsg;
-      return `${divisor}
-      <div class="msg-linha ${minha?'minha':''}">
-        <div class="msg-bolha">
-          <div class="msg-meta">${r.tipo.replace('_',' ')}</div>
-          <p>${escapeHtml(r.mensagem)}</p>
-          <div class="msg-rodape">
-            <span>${new Date(r.criado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>
-            ${!minha && !r.lido ? `<button data-id="${r.id}" class="marcarLido2">marcar como lido</button>` : (!minha ? `<span>lido</span>` : '')}
-            ${state.perfil.papel==='admin' ? `<button data-id="${r.id}" class="btnApagarRecado">excluir</button>` : ''}
-          </div>
-        </div>
-      </div>`;
-    }).join('');
-    lista.scrollTop = lista.scrollHeight;
-    lista.querySelectorAll('.marcarLido2').forEach(b=>b.onclick=()=>marcarRecadoLido(b.dataset.id));
-    lista.querySelectorAll('.btnApagarRecado').forEach(b=>{
-      b.onclick = async ()=>{
-        await sb.from('recados').delete().eq('id', b.dataset.id);
-        await carregarTudo(); renderApp();
-      };
-    });
-  }
-  if(ehGestor){ document.getElementById('btnAddRecado').onclick = enviarRecado; }
+  renderConversasLista();
+  renderThreadConversa();
 }
 
 async function criarLembrete(){
@@ -1021,33 +953,165 @@ async function criarLembrete(){
   await carregarPessoal(); renderApp();
 }
 
-async function enviarRecado(){
-  const mensagem = document.getElementById('novoRecado').value.trim();
-  const tipo = document.getElementById('tipoRecado').value;
-  const destinatario = document.querySelector('input[name="destinatario"]:checked')?.value || 'um';
-  if(!mensagem){ alert('Escreva a mensagem.'); return; }
-  const alvos = destinatario==='todos' ? state.vendedores.map(v=>v.id) : [state.selecionado];
-  if(alvos.length===0 || !alvos[0]){ alert('Nenhum vendedor disponível — verifique se há uma vendedora selecionada no topo da tela.'); return; }
-  const nomeAlvo = destinatario==='todos' ? 'todos os vendedores' : nomeVendedorSelecionado();
-  const linhas = alvos.map(vendedor_id => ({ vendedor_id, remetente_id: state.perfil.id, mensagem, tipo }));
-  const btn = document.getElementById('btnAddRecado');
+function renderConversasLista(){
+  const box = document.getElementById('conversasLista');
+  if(!box) return;
+  const uid = state.perfil.id;
+  const naoLidosPorContato = {};
+  state.mensagens.forEach(m=>{ if(m.destinatario_id===uid && !m.lido){ naoLidosPorContato[m.remetente_id] = (naoLidosPorContato[m.remetente_id]||0)+1; } });
+  if(state.contatos.length===0){
+    box.innerHTML = `<div class="vazio" style="padding:16px 8px;">Nenhum outro usuário cadastrado ainda.</div>`;
+    return;
+  }
+  box.innerHTML = state.contatos.map(c=>{
+    const n = naoLidosPorContato[c.id]||0;
+    return `
+    <button class="contato-item ${state.conversaAberta===c.id?'ativo':''}" data-id="${c.id}">
+      <div class="avatar-mini">${iniciaisNome(c.nome)}</div>
+      <div class="contato-info">
+        <div class="contato-nome">${escapeHtml(c.nome)}</div>
+        <div class="contato-papel">${c.papel}</div>
+      </div>
+      ${n>0?`<span class="badge-contagem">${n}</span>`:''}
+    </button>`;
+  }).join('');
+  box.querySelectorAll('.contato-item').forEach(btn=>{
+    btn.onclick = ()=>{ state.conversaAberta = btn.dataset.id; state.anexoSelecionado = null; renderConversasLista(); renderThreadConversa(); };
+  });
+}
+
+function renderThreadConversa(){
+  const box = document.getElementById('conversasThread');
+  if(!box) return;
+  const uid = state.perfil.id;
+  const contatoId = state.conversaAberta;
+  if(!contatoId){
+    box.innerHTML = `<div class="vazio" style="padding:50px 10px;text-align:center;">Escolha uma conversa à esquerda para começar.</div>`;
+    return;
+  }
+  const contato = state.contatos.find(c=>c.id===contatoId);
+  if(!contato){
+    box.innerHTML = `<div class="vazio" style="padding:50px 10px;text-align:center;">Essa pessoa não está mais disponível.</div>`;
+    return;
+  }
+  const msgs = state.mensagens
+    .filter(m=> (m.remetente_id===uid && m.destinatario_id===contatoId) || (m.remetente_id===contatoId && m.destinatario_id===uid))
+    .slice().sort((a,b)=> new Date(a.criado_em)-new Date(b.criado_em));
+
+  box.innerHTML = `
+    <div class="thread-header">
+      <div class="avatar-mini">${iniciaisNome(contato.nome)}</div>
+      <div>
+        <div class="contato-nome">${escapeHtml(contato.nome)}</div>
+        <div class="contato-papel">${contato.papel}</div>
+      </div>
+    </div>
+    <div class="conversa" id="listaMensagens"></div>
+    <div class="compose-box">
+      <input type="file" id="anexoInput" style="display:none;">
+      <button class="btn secundario pequeno" id="btnAnexar" type="button" title="Anexar arquivo">📎</button>
+      <span id="anexoNomeSel" style="font-size:11.5px;color:var(--cinza);"></span>
+      <textarea id="textoMensagem" placeholder="Escreva uma mensagem..."></textarea>
+      <button class="btn" id="btnEnviarMsg">Enviar</button>
+    </div>
+  `;
+
+  const listaM = document.getElementById('listaMensagens');
+  if(msgs.length===0){
+    listaM.innerHTML = `<div class="msg-vazio">Nenhuma mensagem ainda. Diga oi!</div>`;
+  } else {
+    const hojeFmt = fmtData(isoLocal(new Date()));
+    let diaAnterior = null;
+    listaM.innerHTML = msgs.map(m=>{
+      const minha = m.remetente_id===uid;
+      const diaMsg = new Date(m.criado_em).toLocaleDateString('pt-BR');
+      const divisor = diaMsg!==diaAnterior ? `<div class="conversa-divisor"><span>${diaMsg===hojeFmt?'Hoje':diaMsg}</span></div>` : '';
+      diaAnterior = diaMsg;
+      return `${divisor}
+      <div class="msg-linha ${minha?'minha':''}">
+        <div class="msg-bolha">
+          ${m.conteudo ? `<p>${escapeHtml(m.conteudo)}</p>` : ''}
+          ${m.anexo_path ? `<div class="anexo-msg" data-path="${escapeHtml(m.anexo_path)}" data-tipo="${escapeHtml(m.anexo_tipo||'')}" data-nome="${escapeHtml(m.anexo_nome||'arquivo')}"><span class="anexo-carregando">📎 ${escapeHtml(m.anexo_nome||'arquivo')}</span></div>` : ''}
+          <div class="msg-rodape">
+            <span>${new Date(m.criado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>
+            ${minha ? `<span>${m.lido?'lido':'enviado'}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    listaM.scrollTop = listaM.scrollHeight;
+    carregarAnexosVisiveis(listaM);
+  }
+
+  document.getElementById('btnAnexar').onclick = ()=>document.getElementById('anexoInput').click();
+  document.getElementById('anexoInput').onchange = (e)=>{
+    const f = e.target.files[0] || null;
+    state.anexoSelecionado = f;
+    document.getElementById('anexoNomeSel').textContent = f ? `📎 ${f.name}` : '';
+  };
+  document.getElementById('btnEnviarMsg').onclick = ()=>enviarMensagem(contatoId);
+  document.getElementById('textoMensagem').addEventListener('keydown', e=>{
+    if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); enviarMensagem(contatoId); }
+  });
+
+  const idsNaoLidas = msgs.filter(m=>m.destinatario_id===uid && !m.lido).map(m=>m.id);
+  if(idsNaoLidas.length>0){ marcarMensagensLidas(idsNaoLidas); }
+}
+
+// Os anexos ficam num bucket privado — cada mensagem guarda só o caminho, e a
+// URL de download é gerada (temporária, assinada) na hora de exibir.
+async function carregarAnexosVisiveis(container){
+  const els = [...container.querySelectorAll('.anexo-msg')];
+  await Promise.all(els.map(async el=>{
+    const path = el.dataset.path;
+    const tipo = el.dataset.tipo || '';
+    const nome = el.dataset.nome || 'arquivo';
+    const { data, error } = await sb.storage.from('chat-anexos').createSignedUrl(path, 3600);
+    if(error || !data?.signedUrl){ el.innerHTML = `<span class="anexo-carregando">📎 ${escapeHtml(nome)} (indisponível)</span>`; return; }
+    if(tipo.startsWith('image/')){
+      el.innerHTML = `<a href="${data.signedUrl}" target="_blank" rel="noopener"><img src="${data.signedUrl}" class="anexo-imagem" alt="${escapeHtml(nome)}"></a>`;
+    } else {
+      el.innerHTML = `<a href="${data.signedUrl}" target="_blank" rel="noopener" class="anexo-arquivo">📎 ${escapeHtml(nome)}</a>`;
+    }
+  }));
+}
+
+async function enviarMensagem(destinatario_id){
+  const campo = document.getElementById('textoMensagem');
+  const conteudo = campo.value.trim();
+  const arquivo = state.anexoSelecionado;
+  if(!conteudo && !arquivo) return;
+  const btn = document.getElementById('btnEnviarMsg');
   if(btn){ btn.disabled = true; btn.textContent = 'Enviando...'; }
   try {
-    const { error } = await sb.from('recados').insert(linhas);
-    if(error){ alert('Erro ao enviar o recado: '+error.message); return; }
-    document.getElementById('novoRecado').value='';
-    await carregarTudo(); renderApp();
-    alert(`Recado enviado para ${nomeAlvo}.`);
+    let anexo_path=null, anexo_nome=null, anexo_tipo=null;
+    if(arquivo){
+      if(arquivo.size > 15*1024*1024){ alert('Arquivo muito grande (máximo 15MB).'); return; }
+      const caminho = `${state.perfil.id}/${Date.now()}_${arquivo.name}`;
+      const { error: upErr } = await sb.storage.from('chat-anexos').upload(caminho, arquivo);
+      if(upErr){ alert('Erro ao enviar o anexo: '+upErr.message); return; }
+      anexo_path = caminho; anexo_nome = arquivo.name; anexo_tipo = arquivo.type || 'application/octet-stream';
+    }
+    const { error } = await sb.from('mensagens').insert({ remetente_id: state.perfil.id, destinatario_id, conteudo: conteudo || null, anexo_path, anexo_nome, anexo_tipo });
+    if(error){ alert('Erro ao enviar: '+error.message); return; }
+    campo.value = '';
+    state.anexoSelecionado = null;
+    const anexoNomeSel = document.getElementById('anexoNomeSel'); if(anexoNomeSel) anexoNomeSel.textContent='';
+    const anexoInput = document.getElementById('anexoInput'); if(anexoInput) anexoInput.value='';
+    await carregarConversas();
+    renderThreadConversa();
+    renderConversasLista();
   } catch(e){
-    alert('Falha de conexão ao enviar o recado. Tente novamente. Detalhe: '+(e?.message || e));
+    alert('Falha de conexão ao enviar a mensagem. Tente novamente. Detalhe: '+(e?.message || e));
   } finally {
     if(btn){ btn.disabled = false; btn.textContent = 'Enviar'; }
   }
 }
 
-async function marcarRecadoLido(id){
-  await sb.from('recados').update({ lido:true }).eq('id', id);
-  await carregarTudo(); renderApp();
+async function marcarMensagensLidas(ids){
+  await sb.from('mensagens').update({ lido:true }).in('id', ids);
+  state.mensagens.forEach(m=>{ if(ids.includes(m.id)) m.lido = true; });
+  renderConversasLista();
 }
 
 // ---------- RELATORIOS (vendedora descreve como foi a visita, gestor responde) ----------
