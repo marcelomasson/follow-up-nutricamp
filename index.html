@@ -15,11 +15,11 @@
     --ambar:#f5a623; --vermelho:#c0392b; --azul:#2563eb;
     --cinza:#6b7280; --cinza-claro:#e6e6e9; --branco:#fff;
     --fundo:#ffffff; --fundo-alt:#f7f7f8; --fundo-alt2:#f1f2f4;
-    --sombra:0 2px 10px rgba(0,0,0,.06);
+    --sombra:0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
   }
   *{box-sizing:border-box;}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:var(--fundo-alt);color:#1f2937;}
-  #app{max-width:960px;margin:0 auto;min-height:100vh;background:var(--fundo);box-shadow:var(--sombra);}
+  #app{min-height:100vh;background:var(--fundo);}
   /* LOGIN */
   .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--fundo-alt);}
   .login-box{background:var(--branco);padding:36px 32px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.09);width:90%;max-width:360px;text-align:center;border-top:4px solid transparent;border-image:var(--gradiente-nutri) 1;}
@@ -29,24 +29,50 @@
   .login-box button{width:100%;padding:12px;background:var(--gradiente-nutri);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;}
   .login-box button:hover{filter:brightness(1.05);}
   .login-erro{color:var(--vermelho);font-size:13px;margin-top:8px;min-height:16px;}
-  /* HEADER */
-  header{background:var(--branco);color:#1f2937;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--cinza-claro);}
-  header .titulo{font-weight:700;font-size:16.5px;letter-spacing:-.01em;}
-  header .titulo span{opacity:.6;font-weight:400;font-size:12px;display:block;}
-  header .userbox{display:flex;align-items:center;gap:10px;font-size:13px;}
-  header .badge{background:var(--fundo-alt2);color:var(--cinza);padding:3px 9px;border-radius:20px;font-size:11px;text-transform:uppercase;letter-spacing:.03em;}
-  header button{background:var(--fundo-alt2);color:#1f2937;border:none;padding:7px 12px;border-radius:6px;cursor:pointer;font-size:12px;}
-  header button:hover{background:var(--cinza-claro);}
-  /* NAV */
-  nav{display:flex;border-bottom:1px solid var(--cinza-claro);overflow-x:auto;}
-  nav button{flex:1;padding:13px 8px;background:none;border:none;font-size:13.5px;font-weight:600;color:var(--cinza);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;}
-  nav button.ativo{color:var(--coral);border-bottom-color:var(--coral);}
-  .conteudo{padding:18px;}
+
+  /* SHELL (sidebar fixa + área principal, estilo app de mensagens) */
+  .shell{display:flex;min-height:100vh;}
+  .sidebar{width:232px;flex-shrink:0;background:#1a1d23;color:#e7e8ea;display:flex;flex-direction:column;}
+  .sidebar-topo{display:flex;align-items:center;gap:10px;padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.08);}
+  .sidebar-topo .logo-badge{width:30px;height:30px;}
+  .sidebar-topo .titulo-side{font-weight:700;font-size:13.5px;letter-spacing:-.01em;color:#fff;line-height:1.25;}
+  .sidebar-topo .titulo-side span{display:block;font-weight:400;font-size:10.5px;color:#9a9da3;}
+  .sidebar-nav{flex:1;padding:10px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;}
+  .sidebar-nav button{display:flex;align-items:center;gap:10px;padding:9px 11px;background:none;border:none;border-radius:8px;color:#c6c8cd;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;width:100%;}
+  .sidebar-nav button .ic{font-size:15px;width:18px;text-align:center;flex-shrink:0;}
+  .sidebar-nav button:hover{background:rgba(255,255,255,.06);color:#fff;}
+  .sidebar-nav button.ativo{background:var(--gradiente-nutri);color:#fff;}
+  .sidebar-nav button .badge-contagem{margin-left:auto;}
+  .sidebar-rodape{padding:12px 14px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:8px;}
+  .sidebar-rodape .avatar{width:28px;height:28px;border-radius:50%;background:var(--gradiente-nutri);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
+  .sidebar-rodape .quem{flex:1;min-width:0;}
+  .sidebar-rodape .quem .nome{font-size:12.5px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sidebar-rodape .quem .papel{font-size:10.5px;color:#9a9da3;text-transform:uppercase;letter-spacing:.03em;}
+  .sidebar-rodape button{background:rgba(255,255,255,.08);color:#e7e8ea;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:11px;flex-shrink:0;}
+  .sidebar-rodape button:hover{background:rgba(255,255,255,.16);}
+  .main-area{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .topbar{background:var(--branco);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--cinza-claro);}
+  .topbar .titulo-topo{font-weight:700;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;}
+  .topbar .userbox{display:none;align-items:center;gap:10px;font-size:13px;}
+  .topbar .badge{background:var(--fundo-alt2);color:var(--cinza);padding:3px 9px;border-radius:20px;font-size:11px;text-transform:uppercase;letter-spacing:.03em;}
+  .topbar button{background:var(--fundo-alt2);color:#1f2937;border:none;padding:7px 12px;border-radius:6px;cursor:pointer;font-size:12px;}
+  .topbar button:hover{background:var(--cinza-claro);}
+  /* NAV mobile (substitui a sidebar em telas estreitas) */
+  nav.mobile-nav{display:none;border-bottom:1px solid var(--cinza-claro);overflow-x:auto;background:#fff;}
+  nav.mobile-nav button{flex:1;padding:12px 6px;background:none;border:none;font-size:12.5px;font-weight:600;color:var(--cinza);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;}
+  nav.mobile-nav button.ativo{color:var(--coral);border-bottom-color:var(--coral);}
+  .conteudo{padding:20px;}
+  @media(max-width:860px){
+    .sidebar{display:none;}
+    nav.mobile-nav{display:flex;}
+    .topbar .userbox{display:flex;}
+  }
   /* SELETOR VENDEDOR */
   .seletor{margin-bottom:16px;}
   .seletor select{padding:9px;border-radius:8px;border:1px solid var(--cinza-claro);font-size:14px;width:100%;max-width:320px;}
   /* CARDS */
-  .card{border:1px solid var(--cinza-claro);border-radius:10px;padding:14px;margin-bottom:12px;background:#fff;}
+  .card{border:1px solid var(--cinza-claro);border-radius:12px;padding:14px;margin-bottom:12px;background:#fff;box-shadow:var(--sombra);transition:box-shadow .15s;}
+  .card:hover{box-shadow:0 2px 8px rgba(0,0,0,.1);}
   .card h4{margin:0 0 4px;font-size:15px;}
   .linha{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
   .tag{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600;text-transform:uppercase;}
@@ -54,11 +80,15 @@
   .tag.realizada{background:#dcfce7;color:var(--verde-claro);}
   .tag.cancelada{background:#fee2e2;color:var(--vermelho);}
   textarea{width:100%;border:1px solid var(--cinza-claro);border-radius:8px;padding:8px;font-size:13.5px;font-family:inherit;min-height:60px;margin-top:6px;resize:vertical;}
-  input[type=text],input[type=date],input[type=time],input[type=tel],select{border:1px solid var(--cinza-claro);border-radius:8px;padding:9px;font-size:14px;background:#fff;}
+  input[type=text],input[type=date],input[type=time],input[type=tel],select{border:1px solid var(--cinza-claro);border-radius:8px;padding:9px;font-size:14px;background:#fff;transition:border-color .15s,box-shadow .15s;}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--laranja);box-shadow:0 0 0 3px rgba(245,129,31,.15);}
+  .pill-vendedor{transition:background .15s,border-color .15s;}
   .form-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;background:var(--fundo-alt);padding:12px;border-radius:10px;}
   .form-row input, .form-row select{flex:1;min-width:120px;}
-  .btn{background:var(--gradiente-nutri);color:#fff;border:none;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:700;}
+  .btn{background:var(--gradiente-nutri);color:#fff;border:none;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:700;transition:filter .15s,transform .05s;}
   .btn:hover{filter:brightness(1.05);}
+  .btn:active{transform:scale(.97);}
+  .btn:disabled{opacity:.6;cursor:default;transform:none;}
   .btn.secundario{background:var(--fundo-alt2);color:#1f2937;}
   .btn.pequeno{padding:5px 10px;font-size:12px;}
   .btn.perigo{background:var(--vermelho);}
@@ -146,8 +176,28 @@
   details.bloco-opcional[open] summary::before{content:"▾ ";}
   .destinatario-opcoes{display:flex;gap:14px;margin-bottom:10px;font-size:13px;align-items:center;}
   .destinatario-opcoes label{display:flex;align-items:center;gap:5px;cursor:pointer;}
+  /* TIMELINE DE RECADOS (estilo conversa) */
+  .conversa{display:flex;flex-direction:column;gap:2px;max-height:480px;overflow-y:auto;padding:4px 2px 10px;}
+  .conversa-divisor{text-align:center;margin:14px 0 8px;}
+  .conversa-divisor span{background:var(--fundo-alt2);color:var(--cinza);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:3px 11px;border-radius:20px;}
+  .msg-linha{display:flex;margin-bottom:4px;}
+  .msg-linha.minha{justify-content:flex-end;}
+  .msg-bolha{max-width:78%;background:#fff;border:1px solid var(--cinza-claro);border-radius:14px 14px 14px 4px;padding:9px 13px;box-shadow:var(--sombra);}
+  .msg-linha.minha .msg-bolha{background:var(--gradiente-nutri);color:#fff;border:none;border-radius:14px 14px 4px 14px;}
+  .msg-bolha .msg-meta{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:var(--laranja);margin-bottom:3px;display:flex;gap:6px;align-items:center;}
+  .msg-linha.minha .msg-bolha .msg-meta{color:rgba(255,255,255,.85);}
+  .msg-bolha p{margin:0;font-size:13.5px;white-space:pre-wrap;line-height:1.4;}
+  .msg-bolha .msg-rodape{font-size:10px;margin-top:5px;display:flex;align-items:center;gap:8px;color:var(--cinza);}
+  .msg-linha.minha .msg-bolha .msg-rodape{color:rgba(255,255,255,.75);}
+  .msg-bolha .msg-rodape button{background:none;border:none;cursor:pointer;font-size:10px;color:inherit;text-decoration:underline;padding:0;}
+  .msg-vazio{color:var(--cinza);font-size:13.5px;text-align:center;padding:30px 10px;}
+  .msg-mini{border-left:3px solid var(--laranja);background:var(--fundo-alt);border-radius:0 8px 8px 0;padding:7px 10px;margin-bottom:6px;font-size:12px;position:relative;}
+  .msg-mini .meta{font-size:10px;color:var(--cinza);text-transform:uppercase;font-weight:700;margin-bottom:2px;}
+  .msg-mini p{margin:0;white-space:pre-wrap;}
+  .msg-mini button{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--cinza);cursor:pointer;font-size:11px;}
+  .msg-mini.lido{opacity:.6;}
   @media(max-width:860px){ .agenda-layout{flex-direction:column;} .agenda-sidebar{width:100%;} }
-  @media(max-width:520px){ header .titulo{font-size:15px;} nav button{font-size:12px;padding:11px 4px;} }
+  @media(max-width:520px){ .topbar .titulo-topo{font-size:14.5px;} nav.mobile-nav button{font-size:11.5px;padding:10px 3px;} .msg-bolha{max-width:88%;} }
 </style>
 </head>
 <body>
@@ -231,7 +281,7 @@ async function init(){
 
 sb.auth.onAuthStateChange((_evt, session)=>{
   state.session = session;
-  if(!session){ renderLogin(); }
+  if(!session){ encerrarRealtime(); renderLogin(); }
 });
 
 function renderLogin(erro){
@@ -338,6 +388,47 @@ function nomeVendedorSelecionado(){
   return state.vendedores.find(v=>v.id===state.selecionado)?.nome || '';
 }
 
+// ---------- TEMPO REAL (Supabase Realtime) ----------
+// Assina mudanças nas tabelas compartilhadas (visitas, recados, relatorios_visita)
+// para que novidades apareçam sem precisar recarregar a página. Para não apagar
+// o que alguém está digitando, se houver um campo de texto ativo com conteúdo no
+// momento do evento, os dados são recarregados em segundo plano mas a tela só é
+// redesenhada depois — a pessoa não perde o que estava escrevendo.
+let canalRealtime = null;
+
+function temRascunhoAtivo(){
+  const el = document.activeElement;
+  if(!el) return false;
+  const tag = el.tagName;
+  return (tag==='TEXTAREA' || tag==='INPUT') && !!el.value && el.value.trim().length>0;
+}
+
+async function aoReceberMudancaRealtime(){
+  if(!state.perfil) return;
+  await carregarTudo();
+  if(temRascunhoAtivo()) return;
+  renderApp();
+}
+
+function iniciarRealtime(){
+  if(canalRealtime || !state.perfil) return;
+  canalRealtime = sb.channel('followup-nutricamp-mudancas')
+    .on('postgres_changes', { event:'*', schema:'public', table:'visitas' }, aoReceberMudancaRealtime)
+    .on('postgres_changes', { event:'*', schema:'public', table:'recados' }, aoReceberMudancaRealtime)
+    .on('postgres_changes', { event:'*', schema:'public', table:'relatorios_visita' }, aoReceberMudancaRealtime)
+    .subscribe();
+}
+
+async function encerrarRealtime(){
+  if(canalRealtime){ await sb.removeChannel(canalRealtime); canalRealtime = null; }
+}
+
+const ICONES_ABA = { agenda:'📅', pendencias:'🗒️', recados:'✉️', relatorios:'📋', usuarios:'👥' };
+
+function iniciaisNome(nome){
+  return (nome||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase();
+}
+
 function renderApp(){
   const p = state.perfil;
   const ehGestor = p.papel==='admin' || p.papel==='coordenadora';
@@ -346,31 +437,55 @@ function renderApp(){
     : [['agenda','Agenda'],['pendencias','Pendências'],['recados','Recados'],['relatorios','Relatórios']];
 
   const naoLidos = p.papel==='vendedor' ? state.recados.filter(r=>!r.lido).length : 0;
+  const tituloAba = abas.find(([id])=>id===state.view)?.[1] || '';
 
   $app.innerHTML = `
-    <header>
-      <div class="marca">
-        <div class="logo-badge">${LOGO_SVG}</div>
-        <div class="titulo">FOLLOW UP NUTRICAMP<span>${ehGestor ? 'Painel de gestão' : 'Meu espaço de vendas'}</span></div>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="sidebar-topo">
+          <div class="logo-badge">${LOGO_SVG}</div>
+          <div class="titulo-side">FOLLOW UP NUTRICAMP<span>${ehGestor ? 'Painel de gestão' : 'Meu espaço de vendas'}</span></div>
+        </div>
+        <nav class="sidebar-nav">
+          ${abas.map(([id,label])=>`
+            <button data-view="${id}" class="${state.view===id?'ativo':''}">
+              <span class="ic">${ICONES_ABA[id]||'•'}</span>${label}
+              ${id==='recados'&&naoLidos>0?`<span class="badge-contagem">${naoLidos}</span>`:''}
+            </button>`).join('')}
+        </nav>
+        <div class="sidebar-rodape">
+          <div class="avatar">${iniciaisNome(p.nome)}</div>
+          <div class="quem">
+            <div class="nome">${escapeHtml(p.nome)}</div>
+            <div class="papel">${p.papel}</div>
+          </div>
+          <button id="btnSairSide">Sair</button>
+        </div>
+      </aside>
+      <div class="main-area">
+        <div class="topbar">
+          <div class="titulo-topo">${ICONES_ABA[state.view]||''} ${tituloAba}</div>
+          <div class="userbox">
+            <span class="badge">${p.papel}</span>
+            <span>${escapeHtml(p.nome)}</span>
+            <button id="btnSair">Sair</button>
+          </div>
+        </div>
+        <nav class="mobile-nav">${abas.map(([id,label])=>`<button data-view="${id}" class="${state.view===id?'ativo':''}">${ICONES_ABA[id]||''} ${label}${id==='recados'&&naoLidos>0?` (${naoLidos})`:''}</button>`).join('')}</nav>
+        ${p.papel==='vendedor' && naoLidos>0 && state.view!=='agenda' ? `<div class="postits" id="postitsTopo"></div>` : ''}
+        ${ehGestor && ['recados','relatorios'].includes(state.view) ? `<div class="conteudo seletor">
+            <label style="font-size:12px;color:var(--cinza);display:block;margin-bottom:4px;">Vendedor(a)</label>
+            <select id="seletorVendedor">${state.vendedores.map(v=>`<option value="${v.id}" ${v.id===state.selecionado?'selected':''}>${v.nome}</option>`).join('')}</select>
+          </div>` : ''}
+        <div class="conteudo" id="miolo"></div>
+        <footer>Follow Up Nutricamp · sistema comercial interno</footer>
       </div>
-      <div class="userbox">
-        <span class="badge">${p.papel}</span>
-        <span>${p.nome}</span>
-        <button id="btnSair">Sair</button>
-      </div>
-    </header>
-    ${p.papel==='vendedor' && naoLidos>0 && state.view!=='agenda' ? `<div class="postits" id="postitsTopo"></div>` : ''}
-    <nav>${abas.map(([id,label])=>`<button data-view="${id}" class="${state.view===id?'ativo':''}">${label}${id==='recados'&&naoLidos>0?` (${naoLidos})`:''}</button>`).join('')}</nav>
-    ${ehGestor && ['recados','relatorios'].includes(state.view) ? `<div class="conteudo seletor">
-        <label style="font-size:12px;color:var(--cinza);display:block;margin-bottom:4px;">Vendedor(a)</label>
-        <select id="seletorVendedor">${state.vendedores.map(v=>`<option value="${v.id}" ${v.id===state.selecionado?'selected':''}>${v.nome}</option>`).join('')}</select>
-      </div>` : ''}
-    <div class="conteudo" id="miolo"></div>
-    <footer>Follow Up Nutricamp · sistema comercial interno</footer>
+    </div>
   `;
 
-  document.getElementById('btnSair').onclick = async ()=>{ await sb.auth.signOut(); };
-  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ state.view=b.dataset.view; renderApp(); });
+  document.getElementById('btnSair').onclick = async ()=>{ await encerrarRealtime(); await sb.auth.signOut(); };
+  document.getElementById('btnSairSide').onclick = async ()=>{ await encerrarRealtime(); await sb.auth.signOut(); };
+  document.querySelectorAll('.sidebar-nav button, nav.mobile-nav button').forEach(b=>b.onclick=()=>{ state.view=b.dataset.view; renderApp(); });
   const sel = document.getElementById('seletorVendedor');
   if(sel){ sel.onchange = async ()=>{ state.selecionado = sel.value; renderApp(); }; }
 
@@ -381,6 +496,8 @@ function renderApp(){
   else if(state.view==='recados') renderRecados();
   else if(state.view==='relatorios') renderRelatorios();
   else if(state.view==='usuarios') renderUsuarios();
+
+  iniciarRealtime();
 }
 
 function renderPostitsTopo(){
@@ -635,7 +752,7 @@ function renderSidebarRecados(){
     box.innerHTML = lista.slice(0,8).map(r=>{
       const nomeV = ehGestor ? (state.vendedores.find(v=>v.id===r.vendedor_id)?.nome || '') : '';
       return `
-      <div class="postit ${r.lido?'lido':''}">
+      <div class="msg-mini ${r.lido?'lido':''}">
         ${!ehGestor && !r.lido ? `<button data-id="${r.id}" class="marcarLidoSidebar">✕</button>` : ''}
         <div class="meta">${r.tipo.replace('_',' ')} · ${new Date(r.criado_em).toLocaleDateString('pt-BR')}${nomeV?` · ${escapeHtml(nomeV)}`:''}</div>
         <p>${escapeHtml(r.mensagem)}</p>
@@ -820,7 +937,7 @@ function renderRecados(){
         </div>
       </div>
     </details>` : ''}
-    <div id="listaRecados" style="margin-top:14px;"></div>
+    <div class="conversa" id="listaRecados" style="margin-top:14px;"></div>
   `;
 
   const listaL = document.getElementById('listaLembretes');
@@ -858,17 +975,32 @@ function renderRecados(){
   }
   document.getElementById('btnAddLembrete').onclick = criarLembrete;
 
-  const recadosDoVendedor = ehGestor ? state.recados.filter(r=>r.vendedor_id===state.selecionado) : state.recados;
+  const recadosDoVendedor = (ehGestor ? state.recados.filter(r=>r.vendedor_id===state.selecionado) : state.recados)
+    .slice().sort((a,b)=> new Date(a.criado_em)-new Date(b.criado_em));
   const lista = document.getElementById('listaRecados');
-  if(recadosDoVendedor.length===0){ lista.innerHTML = `<div class="vazio">Nenhum recado por aqui ainda.</div>`; }
+  if(recadosDoVendedor.length===0){ lista.innerHTML = `<div class="msg-vazio">Nenhum recado por aqui ainda.</div>`; }
   else {
-    lista.innerHTML = recadosDoVendedor.map(r=>`
-      <div class="postit ${r.lido?'lido':''}">
-        ${!ehGestor && !r.lido ? `<button data-id="${r.id}" class="marcarLido2">✕ marcar como lido</button>` : ''}
-        ${state.perfil.papel==='admin' ? `<button data-id="${r.id}" class="btnApagarRecado" title="excluir">🗑 excluir</button>` : ''}
-        <div class="meta">${r.tipo.replace('_',' ')} · ${new Date(r.criado_em).toLocaleDateString('pt-BR')} ${r.lido?'· lido':'· não lido'}</div>
-        <p>${escapeHtml(r.mensagem)}</p>
-      </div>`).join('');
+    const hojeFmt = fmtData(hojeISO);
+    let diaAnterior = null;
+    lista.innerHTML = recadosDoVendedor.map(r=>{
+      const minha = r.remetente_id === state.perfil.id;
+      const diaMsg = new Date(r.criado_em).toLocaleDateString('pt-BR');
+      const divisor = diaMsg!==diaAnterior ? `<div class="conversa-divisor"><span>${diaMsg===hojeFmt?'Hoje':diaMsg}</span></div>` : '';
+      diaAnterior = diaMsg;
+      return `${divisor}
+      <div class="msg-linha ${minha?'minha':''}">
+        <div class="msg-bolha">
+          <div class="msg-meta">${r.tipo.replace('_',' ')}</div>
+          <p>${escapeHtml(r.mensagem)}</p>
+          <div class="msg-rodape">
+            <span>${new Date(r.criado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>
+            ${!minha && !r.lido ? `<button data-id="${r.id}" class="marcarLido2">marcar como lido</button>` : (!minha ? `<span>lido</span>` : '')}
+            ${state.perfil.papel==='admin' ? `<button data-id="${r.id}" class="btnApagarRecado">excluir</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    lista.scrollTop = lista.scrollHeight;
     lista.querySelectorAll('.marcarLido2').forEach(b=>b.onclick=()=>marcarRecadoLido(b.dataset.id));
     lista.querySelectorAll('.btnApagarRecado').forEach(b=>{
       b.onclick = async ()=>{
