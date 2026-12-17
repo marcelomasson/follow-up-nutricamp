@@ -463,12 +463,51 @@ async function aoReceberMudancaRealtime(){
   renderApp();
 }
 
+// Som de notificação (dois tons curtos, gerados pelo próprio navegador via
+// Web Audio API — sem depender de nenhum arquivo de áudio externo) tocado
+// quando chega uma mensagem nova de outra pessoa em Conversas.
+function tocarSomNotificacao(){
+  try{
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if(!Ctx) return;
+    const ctx = new Ctx();
+    const tocarTom = (freq, inicio, duracao, volume)=>{
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + inicio);
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + inicio);
+      gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + inicio + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + inicio + duracao);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + inicio);
+      osc.stop(ctx.currentTime + inicio + duracao + 0.02);
+    };
+    tocarTom(880, 0, 0.14, 0.25);
+    tocarTom(1180, 0.12, 0.18, 0.22);
+    setTimeout(()=>ctx.close(), 500);
+  }catch(e){ /* autoplay pode estar bloqueado antes de alguma interação do usuário na página */ }
+}
+
+// Mensagens têm um handler próprio (em vez de usar aoReceberMudancaRealtime
+// direto) para conseguir ler o payload do evento e só tocar som quando for
+// uma mensagem nova recebida de outra pessoa (não um eco da que eu mesmo enviei).
+async function aoReceberMudancaMensagem(payload){
+  if(!state.perfil) return;
+  if(payload?.eventType === 'INSERT' && payload.new
+     && payload.new.destinatario_id === state.perfil.id
+     && payload.new.remetente_id !== state.perfil.id){
+    tocarSomNotificacao();
+  }
+  await aoReceberMudancaRealtime();
+}
+
 function iniciarRealtime(){
   if(canalRealtime || !state.perfil) return;
   canalRealtime = sb.channel('followup-nutricamp-mudancas')
     .on('postgres_changes', { event:'*', schema:'public', table:'visitas' }, aoReceberMudancaRealtime)
     .on('postgres_changes', { event:'*', schema:'public', table:'relatorios_visita' }, aoReceberMudancaRealtime)
-    .on('postgres_changes', { event:'*', schema:'public', table:'mensagens' }, aoReceberMudancaRealtime)
+    .on('postgres_changes', { event:'*', schema:'public', table:'mensagens' }, aoReceberMudancaMensagem)
     .subscribe();
 }
 
