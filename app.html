@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Follow Up Nutricamp</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1e5631">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Follow Up">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    /* cores da marca Nutricamp: gradiente amarelo -> laranja -> vermelho do logo,
+       verde profundo como cor de apoio/sucesso, fundo neutro claro (sem lavado verde) */
+    --verde:#1e5631; --verde-claro:#2e7d32;
+    --amarelo:#ffc933; --laranja:#f5811f; --coral:#e6432c;
+    --gradiente-nutri: linear-gradient(135deg, var(--amarelo), var(--laranja) 55%, var(--coral));
+    --ambar:#f5a623; --vermelho:#c0392b; --azul:#2563eb;
+    --cinza:#6b7280; --cinza-claro:#e6e6e9; --branco:#fff;
+    --fundo:#ffffff; --fundo-alt:#f7f7f8; --fundo-alt2:#f1f2f4;
+    --sombra:0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:var(--fundo-alt);color:#1f2937;}
+  #app{min-height:100vh;background:var(--fundo);}
+  /* LOGIN */
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--fundo-alt);}
+  .login-box{background:var(--branco);padding:36px 32px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.09);width:90%;max-width:360px;text-align:center;border-top:4px solid transparent;border-image:var(--gradiente-nutri) 1;}
+  .login-box h1{color:#1f2937;font-size:21px;margin:0 0 4px;letter-spacing:-.01em;}
+  .login-box p{color:var(--cinza);font-size:13px;margin:0 0 20px;}
+  .login-box input{width:100%;padding:11px 12px;margin-bottom:12px;border:1px solid var(--cinza-claro);border-radius:8px;font-size:15px;background:var(--fundo-alt);}
+  .login-box button{width:100%;padding:12px;background:var(--gradiente-nutri);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;}
+  .login-box button:hover{filter:brightness(1.05);}
+  .login-erro{color:var(--vermelho);font-size:13px;margin-top:8px;min-height:16px;}
+
+  /* SHELL (sidebar fixa + área principal, estilo app de mensagens) */
+  .shell{display:flex;min-height:100vh;}
+  .sidebar{width:232px;flex-shrink:0;background:#1a1d23;color:#e7e8ea;display:flex;flex-direction:column;}
+  .sidebar-topo{display:flex;align-items:center;gap:10px;padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.08);}
+  .sidebar-topo .logo-badge{width:30px;height:30px;}
+  .sidebar-topo .titulo-side{font-weight:700;font-size:13.5px;letter-spacing:-.01em;color:#fff;line-height:1.25;}
+  .sidebar-topo .titulo-side span{display:block;font-weight:400;font-size:10.5px;color:#9a9da3;}
+  .sidebar-nav{flex:1;padding:10px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;}
+  .sidebar-nav button{display:flex;align-items:center;gap:10px;padding:9px 11px;background:none;border:none;border-radius:8px;color:#c6c8cd;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;width:100%;}
+  .sidebar-nav button .ic{font-size:15px;width:18px;text-align:center;flex-shrink:0;}
+  .sidebar-nav button:hover{background:rgba(255,255,255,.06);color:#fff;}
+  .sidebar-nav button.ativo{background:var(--gradiente-nutri);color:#fff;}
+  .sidebar-nav button .badge-contagem{margin-left:auto;}
+  .sidebar-rodape{padding:12px 14px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:8px;}
+  .sidebar-rodape .avatar{width:28px;height:28px;border-radius:50%;background:var(--gradiente-nutri);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
+  .sidebar-rodape .quem{flex:1;min-width:0;}
+  .sidebar-rodape .quem .nome{font-size:12.5px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sidebar-rodape .quem .papel{font-size:10.5px;color:#9a9da3;text-transform:uppercase;letter-spacing:.03em;}
+  .sidebar-rodape button{background:rgba(255,255,255,.08);color:#e7e8ea;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:11px;flex-shrink:0;}
+  .sidebar-rodape button:hover{background:rgba(255,255,255,.16);}
+  /* QUEM ESTÁ ONLINE (presença em tempo real) */
+  .online-chip{margin:0 10px 10px;padding:8px 11px;background:rgba(255,255,255,.06);border-radius:8px;cursor:pointer;color:#c6c8cd;font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px;}
+  .online-chip:hover{background:rgba(255,255,255,.1);}
+  .online-chip .bolinha{width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0;}
+  .online-lista{margin:-4px 10px 10px;background:rgba(255,255,255,.05);border-radius:0 0 8px 8px;overflow:hidden;}
+  .online-lista .item{display:flex;align-items:center;gap:7px;padding:6px 11px;font-size:11.5px;color:#e7e8ea;}
+  .online-lista .item .bolinha{width:7px;height:7px;border-radius:50%;background:#22c55e;flex-shrink:0;}
+  .online-lista .vazio{padding:8px 11px;font-size:11px;color:#9a9da3;}
+  .avatar-mini{position:relative;}
+  .avatar-mini.online::after{content:'';position:absolute;bottom:-1px;right:-1px;width:10px;height:10px;border-radius:50%;background:#22c55e;border:2px solid #fff;}
+  .main-area{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .topbar{background:var(--branco);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--cinza-claro);}
+  .topbar .titulo-topo{font-weight:700;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;}
+  .topbar .userbox{display:none;align-items:center;gap:10px;font-size:13px;}
+  .topbar .badge{background:var(--fundo-alt2);color:var(--cinza);padding:3px 9px;border-radius:20px;font-size:11px;text-transform:uppercase;letter-spacing:.03em;}
+  .topbar button{background:var(--fundo-alt2);color:#1f2937;border:none;padding:7px 12px;border-radius:6px;cursor:pointer;font-size:12px;}
+  .topbar button:hover{background:var(--cinza-claro);}
+  /* NAV mobile (substitui a sidebar em telas estreitas) */
+  nav.mobile-nav{display:none;border-bottom:1px solid var(--cinza-claro);overflow-x:auto;background:#fff;}
+  nav.mobile-nav button{flex:1;padding:12px 6px;background:none;border:none;font-size:12.5px;font-weight:600;color:var(--cinza);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;}
+  nav.mobile-nav button.ativo{color:var(--coral);border-bottom-color:var(--coral);}
+  .conteudo{padding:20px;}
+  @media(max-width:860px){
+    .sidebar{display:none;}
+    nav.mobile-nav{display:flex;}
+    .topbar .userbox{display:flex;}
+  }
+  /* SELETOR VENDEDOR */
+  .seletor{margin-bottom:16px;}
+  .seletor select{padding:9px;border-radius:8px;border:1px solid var(--cinza-claro);font-size:14px;width:100%;max-width:320px;}
+  /* CARDS */
+  .card{border:1px solid var(--cinza-claro);border-radius:12px;padding:14px;margin-bottom:12px;background:#fff;box-shadow:var(--sombra);transition:box-shadow .15s;}
+  .card:hover{box-shadow:0 2px 8px rgba(0,0,0,.1);}
+  .card h4{margin:0 0 4px;font-size:15px;}
+  .linha{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+  .tag{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600;text-transform:uppercase;}
+  .tag.planejada{background:#dbeafe;color:var(--azul);}
+  .tag.realizada{background:#dcfce7;color:var(--verde-claro);}
+  .tag.cancelada{background:#fee2e2;color:var(--vermelho);}
+  textarea{width:100%;border:1px solid var(--cinza-claro);border-radius:8px;padding:8px;font-size:13.5px;font-family:inherit;min-height:60px;margin-top:6px;resize:vertical;}
+  input[type=text],input[type=date],input[type=time],input[type=tel],select{border:1px solid var(--cinza-claro);border-radius:8px;padding:9px;font-size:14px;background:#fff;transition:border-color .15s,box-shadow .15s;}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--laranja);box-shadow:0 0 0 3px rgba(245,129,31,.15);}
+  .pill-vendedor{transition:background .15s,border-color .15s;}
+  .form-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;background:var(--fundo-alt);padding:12px;border-radius:10px;}
+  .form-row input, .form-row select{flex:1;min-width:120px;}
+  .btn{background:var(--gradiente-nutri);color:#fff;border:none;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:700;transition:filter .15s,transform .05s;}
+  .btn:hover{filter:brightness(1.05);}
+  .btn:active{transform:scale(.97);}
+  .btn:disabled{opacity:.6;cursor:default;transform:none;}
+  .btn.secundario{background:var(--fundo-alt2);color:#1f2937;}
+  .btn.pequeno{padding:5px 10px;font-size:12px;}
+  .btn.perigo{background:var(--vermelho);}
+  .vazio{color:var(--cinza);font-size:13.5px;text-align:center;padding:30px 10px;}
+  /* POST-ITS */
+  .postits{padding:14px 18px 0;}
+  .postit{background:#fff8dc;border:1px solid #f5d76e;border-left:5px solid var(--ambar);border-radius:8px;padding:12px 14px;margin-bottom:10px;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.06);}
+  .postit .meta{font-size:11px;color:var(--cinza);margin-bottom:4px;text-transform:uppercase;font-weight:700;}
+  .postit p{margin:0;font-size:14px;white-space:pre-wrap;}
+  .postit button{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--cinza);cursor:pointer;font-size:12px;}
+  .postit.lido{opacity:.55;background:#fafafa;border-color:var(--cinza-claro);border-left-color:var(--cinza);}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--cinza-claro);}
+  th{color:var(--cinza);font-size:11px;text-transform:uppercase;}
+  .msg-ok{background:#dcfce7;color:var(--verde-claro);padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:12px;}
+  .checklist{display:flex;align-items:flex-start;gap:10px;}
+  .checklist input[type=checkbox]{width:18px;height:18px;margin-top:2px;flex-shrink:0;}
+  .concluida{text-decoration:line-through;color:var(--cinza);}
+  footer{text-align:center;color:var(--cinza);font-size:11px;padding:16px;}
+  /* MARCA / LOGO (arquivo oficial da Nutricamp) */
+  .marca{display:flex;align-items:center;gap:10px;}
+  .logo-badge{width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .logo-badge img{width:100%;height:100%;display:block;object-fit:contain;}
+  .logo-login{display:block;width:100%;max-width:220px;height:auto;margin:0 auto 14px;}
+  /* AGENDA - LAYOUT CALENDARIO */
+  .agenda-layout{display:flex;gap:18px;align-items:flex-start;}
+  .agenda-main{flex:1;min-width:0;}
+  .agenda-sidebar{width:280px;flex-shrink:0;background:var(--fundo-alt);border-radius:12px;padding:14px;}
+  .sidebar-titulo{font-weight:700;color:#1f2937;margin-bottom:10px;font-size:14px;display:flex;align-items:center;gap:6px;}
+  .badge-contagem{background:var(--coral);color:#fff;border-radius:20px;font-size:10.5px;padding:1px 7px;}
+  .semana-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+  .semana-label{font-weight:700;color:#1f2937;font-size:14px;flex:1;text-align:center;min-width:150px;text-transform:capitalize;}
+  /* Legenda / seletor de vendedoras (substitui o antigo dropdown "Vendedor(a)") */
+  .legenda-vendedores{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+  .pill-vendedor{display:flex;align-items:center;gap:6px;border:1px solid var(--cinza-claro);background:#fff;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--cinza);cursor:pointer;}
+  .pill-vendedor .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .pill-vendedor.ativo{color:#1f2937;border-color:#c9c9cc;background:#f9fafb;}
+  /* Grade do mês (visão tipo Google Agenda "Mês") */
+  .grade-mes{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--cinza-claro);border:1px solid var(--cinza-claro);border-radius:10px;overflow:hidden;}
+  .dia-semana-label{background:var(--fundo-alt);text-align:center;font-size:10px;font-weight:700;color:var(--cinza);padding:6px 0;text-transform:uppercase;letter-spacing:.03em;}
+  .dia-mes{background:#fff;min-height:58px;padding:6px;cursor:pointer;position:relative;transition:background .1s;}
+  .dia-mes:hover{background:#f7f7f8;}
+  .dia-mes.fora-mes{background:#fbfbfb;}
+  .dia-mes.fora-mes .dia-mes-num{color:#cfcfd2;}
+  .dia-mes.hoje{background:#fff6e6;}
+  .dia-mes.selecionado{box-shadow:inset 0 0 0 2px var(--laranja);}
+  .dia-mes-num{font-size:12.5px;font-weight:700;color:#1f2937;}
+  .dia-mes-pontos{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:6px;}
+  .ponto{width:7px;height:7px;border-radius:50%;display:inline-block;}
+  .ponto-nota{background:#8b6fd6;}
+  .mais-itens{font-size:9px;color:var(--cinza);font-weight:700;}
+  /* Painel de detalhe do dia selecionado */
+  .dia-detalhe{margin-top:18px;border-top:2px solid var(--fundo-alt);padding-top:14px;}
+  .dia-detalhe-titulo{font-weight:700;font-size:15px;margin-bottom:10px;}
+  .evento-relatorio{font-size:12px;background:var(--fundo-alt);padding:6px;border-radius:6px;margin-top:6px;white-space:pre-wrap;}
+  /* NOTAS (estilo "notas do Mac") */
+  .nota-chip{background:#f4f0ff;border:1px dashed #c9bdf0;border-radius:6px;font-size:11px;}
+  .nota-chip summary{cursor:pointer;padding:5px 7px;list-style:none;color:#5b3fa8;font-weight:600;}
+  .nota-chip summary::-webkit-details-marker{display:none;}
+  .nota-chip .nota-corpo{padding:0 7px 7px;white-space:pre-wrap;color:#3a2a6e;font-size:11.5px;}
+  .btn-add-dia{background:none;border:1px dashed var(--cinza-claro);color:var(--cinza);border-radius:6px;font-size:11px;padding:4px;cursor:pointer;width:100%;}
+  .btn-add-dia:hover{border-color:var(--laranja);color:var(--laranja);}
+  .nota-form{display:none;flex-direction:column;gap:4px;}
+  .nota-form textarea{min-height:44px;font-size:11.5px;margin:0;}
+  .nota-form button{align-self:flex-end;}
+  #formNovaVisita{display:none;}
+  /* PENDENCIAS por categoria */
+  .categoria-bloco{margin-bottom:20px;}
+  .categoria-titulo{font-weight:700;font-size:13px;color:#fff;background:var(--gradiente-nutri);display:inline-block;padding:4px 12px;border-radius:20px;margin-bottom:10px;text-transform:uppercase;letter-spacing:.03em;}
+  .pendencia-texto{white-space:pre-wrap;font-size:13.5px;}
+  /* RECADOS / LEMBRETES */
+  .lembrete{border:1px solid var(--cinza-claro);border-left:4px solid var(--laranja);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fff;}
+  .lembrete.vencido{border-left-color:var(--vermelho);background:#fff5f5;}
+  .lembrete.feito{opacity:.5;}
+  .lembrete .linha{align-items:flex-start;}
+  .lembrete-texto{white-space:pre-wrap;font-size:13.5px;}
+  .lembrete-data{font-size:11px;color:var(--cinza);font-weight:700;text-transform:uppercase;}
+  .secao-titulo{font-weight:700;font-size:14.5px;color:#1f2937;margin:22px 0 10px;display:flex;align-items:center;gap:6px;}
+  .secao-titulo:first-child{margin-top:0;}
+  details.bloco-opcional{border:1px solid var(--cinza-claro);border-radius:10px;padding:2px 14px;margin-top:6px;}
+  details.bloco-opcional summary{cursor:pointer;padding:10px 0;font-weight:600;font-size:13.5px;color:#1f2937;list-style:none;}
+  details.bloco-opcional summary::-webkit-details-marker{display:none;}
+  details.bloco-opcional summary::before{content:"▸ ";color:var(--laranja);}
+  details.bloco-opcional[open] summary::before{content:"▾ ";}
+  .destinatario-opcoes{display:flex;gap:14px;margin-bottom:10px;font-size:13px;align-items:center;}
+  .destinatario-opcoes label{display:flex;align-items:center;gap:5px;cursor:pointer;}
+  /* TIMELINE DE RECADOS (estilo conversa) */
+  .conversa{display:flex;flex-direction:column;gap:2px;max-height:480px;overflow-y:auto;padding:4px 2px 10px;}
+  .conversa-divisor{text-align:center;margin:14px 0 8px;}
+  .conversa-divisor span{background:var(--fundo-alt2);color:var(--cinza);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:3px 11px;border-radius:20px;}
+  .msg-linha{display:flex;margin-bottom:4px;}
+  .msg-linha.minha{justify-content:flex-end;}
+  .msg-bolha{max-width:78%;background:#fff;border:1px solid var(--cinza-claro);border-radius:14px 14px 14px 4px;padding:9px 13px;box-shadow:var(--sombra);}
+  .msg-linha.minha .msg-bolha{background:var(--gradiente-nutri);color:#fff;border:none;border-radius:14px 14px 4px 14px;}
+  .msg-bolha .msg-meta{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:var(--laranja);margin-bottom:3px;display:flex;gap:6px;align-items:center;}
+  .msg-linha.minha .msg-bolha .msg-meta{color:rgba(255,255,255,.85);}
+  .msg-bolha p{margin:0;font-size:13.5px;white-space:pre-wrap;line-height:1.4;}
+  .msg-bolha .msg-rodape{font-size:10px;margin-top:5px;display:flex;align-items:center;gap:8px;color:var(--cinza);}
+  .msg-linha.minha .msg-bolha .msg-rodape{color:rgba(255,255,255,.75);}
+  .msg-bolha .msg-rodape button{background:none;border:none;cursor:pointer;font-size:10px;color:inherit;text-decoration:underline;padding:0;}
+  .msg-vazio{color:var(--cinza);font-size:13.5px;text-align:center;padding:30px 10px;}
+  .msg-mini{border-left:3px solid var(--laranja);background:var(--fundo-alt);border-radius:0 8px 8px 0;padding:7px 10px;margin-bottom:6px;font-size:12px;position:relative;}
+  .msg-mini .meta{font-size:10px;color:var(--cinza);text-transform:uppercase;font-weight:700;margin-bottom:2px;}
+  .msg-mini p{margin:0;white-space:pre-wrap;}
+  .msg-mini button{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--cinza);cursor:pointer;font-size:11px;}
+  .msg-mini.lido{opacity:.6;}
+
+  /* CONVERSAS (chat interno, todo mundo com todo mundo) */
+  .conversas-layout{display:flex;gap:16px;align-items:flex-start;}
+  .conversas-lista{width:250px;flex-shrink:0;background:var(--fundo-alt);border-radius:12px;padding:8px;max-height:560px;overflow-y:auto;}
+  .contato-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:none;border-radius:9px;padding:9px 10px;cursor:pointer;margin-bottom:2px;}
+  .contato-item:hover{background:#fff;}
+  .contato-item.ativo{background:#fff;box-shadow:var(--sombra);}
+  .avatar-mini{width:32px;height:32px;border-radius:50%;background:var(--gradiente-nutri);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;flex-shrink:0;}
+  .contato-info{flex:1;min-width:0;}
+  .contato-nome{font-size:13px;font-weight:600;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .contato-papel{font-size:10.5px;color:var(--cinza);text-transform:capitalize;}
+  .conversas-thread{flex:1;min-width:0;background:#fff;border:1px solid var(--cinza-claro);border-radius:12px;padding:14px;display:flex;flex-direction:column;min-height:420px;}
+  .thread-header{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--fundo-alt);margin-bottom:8px;}
+  .compose-box{display:flex;align-items:flex-end;gap:8px;margin-top:10px;border-top:1px solid var(--fundo-alt);padding-top:10px;flex-wrap:wrap;}
+  .compose-box textarea{flex:1;min-width:160px;min-height:40px;max-height:120px;}
+  .anexo-msg{margin:4px 0;}
+  .anexo-imagem{max-width:220px;border-radius:10px;display:block;}
+  .anexo-arquivo{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:inherit;text-decoration:underline;}
+  .anexo-carregando{font-size:12px;opacity:.75;}
+  @media(max-width:860px){ .conversas-layout{flex-direction:column;} .conversas-lista{width:100%;max-height:220px;} }
+
+  /* MINI-CALENDÁRIOS (mês anterior / próximo, só para espiar) */
+  .mini-meses{display:flex;flex-direction:column;gap:16px;}
+  .mini-mes{background:var(--fundo-alt);border-radius:12px;padding:12px;}
+  .mini-mes-titulo{font-weight:700;font-size:12.5px;color:#1f2937;margin-bottom:8px;text-align:center;text-transform:capitalize;}
+  .mini-mes-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+  .mini-mes-label{font-size:9px;color:var(--cinza);text-align:center;font-weight:700;}
+  .mini-mes-dia{font-size:10.5px;text-align:center;padding:4px 0;border-radius:5px;color:#374151;cursor:pointer;position:relative;}
+  .mini-mes-dia:hover{background:#eee;}
+  .mini-mes-dia.fora-mes{color:#cfcfd2;cursor:default;}
+  .mini-mes-dia.fora-mes:hover{background:none;}
+  .mini-mes-dia.hoje{background:var(--laranja);color:#fff;font-weight:700;}
+  .mini-mes-dia.tem-item::after{content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--coral);}
+  .mini-mes-dia.hoje.tem-item::after{background:#fff;}
+  @media(max-width:860px){ .agenda-layout{flex-direction:column;} .agenda-sidebar{width:100%;} .mini-meses{flex-direction:row;} .mini-mes{flex:1;} }
+  @media(max-width:520px){ .topbar .titulo-topo{font-size:14.5px;} nav.mobile-nav button{font-size:11.5px;padding:10px 3px;} .msg-bolha{max-width:88%;} .mini-meses{flex-direction:column;} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const SUPABASE_URL = "https://gteehfawtciovdiivhmi.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd0ZWVoZmF3dGNpb3ZkaWl2aG1pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3MTc4MDEsImV4cCI6MjEwMjI5MzgwMX0._EwXPp4nHRcvCUJuDKM3F59L1JA5BRIlED0o5dvAfNY";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let state = {
+  session: null, perfil: null, view: 'agenda',
+  vendedores: [], selecionado: null, vendedoresVisiveis: [], agendaMes: null, diaSelecionado: null,
+  visitas: [], recados: [], todosPerfis: [],
+  notas: [], lembretes: [], relatorios: [],
+  notebooks: [], notebookAberto: null, notebookStatus: '',
+  mensagens: [], contatos: [], conversaAberta: null, anexoSelecionado: null,
+  onlineIds: new Set(), onlinePainelAberto: false
+};
+
+const $app = document.getElementById('app');
+
+// Marca oficial da Nutricamp: arquivos reais em /logo-nutricamp-mark.png
+// (monograma NC, usado no ícone do app e nos badges compactos) e
+// /logo-nutricamp-completo.png (monograma + "NUTRICAMP", usado na tela de login).
+
+function tagStatus(s){ return `<span class="tag ${s}">${s}</span>`; }
+function fmtData(d){ if(!d) return ''; const [y,m,day]=d.split('-'); return `${day}/${m}/${y}`; }
+
+// ---------- HELPERS DE DATA (calendário semanal) ----------
+function domingoDaSemana(d){
+  const dt = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  dt.setDate(dt.getDate() - dt.getDay());
+  return dt;
+}
+function addDias(d,n){ const dt=new Date(d.getFullYear(),d.getMonth(),d.getDate()); dt.setDate(dt.getDate()+n); return dt; }
+function isoLocal(d){ const y=d.getFullYear(); const m=String(d.getMonth()+1).padStart(2,'0'); const day=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`; }
+function fmtDiaHeader(d){ return d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','').toUpperCase(); }
+function fmtIntervaloSemana(d0,d6){
+  const s0 = d0.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','');
+  const s6 = d6.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'}).replace('.','');
+  return `${s0} – ${s6}`;
+}
+function addMeses(d,n){ return new Date(d.getFullYear(), d.getMonth()+n, 1); }
+function nomeMesAno(d){ const s = d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); }
+function fmtDataLonga(iso){
+  const d = new Date(iso+'T00:00:00');
+  const s = d.toLocaleDateString('pt-BR',{weekday:'long', day:'2-digit', month:'long', year:'numeric'});
+  return s.charAt(0).toUpperCase()+s.slice(1);
+}
+function corStatus(s){ return s==='realizada' ? '#2e7d32' : s==='cancelada' ? '#c0392b' : '#2563eb'; }
+// Gera a grade de dias (múltiplo de 7) cobrindo o mês de referência, incluindo
+// os dias do início/fim das semanas vizinhas para fechar as linhas do calendário.
+function gerarGradeMes(ref){
+  const primeiro = new Date(ref.getFullYear(), ref.getMonth(), 1);
+  const ultimo = new Date(ref.getFullYear(), ref.getMonth()+1, 0);
+  const inicio = domingoDaSemana(primeiro);
+  const totalCelulas = Math.ceil((primeiro.getDay() + ultimo.getDate()) / 7) * 7;
+  const dias = [];
+  for(let i=0;i<totalCelulas;i++){ dias.push(addDias(inicio,i)); }
+  return dias;
+}
+
+async function init(){
+  const { data:{ session } } = await sb.auth.getSession();
+  state.session = session;
+  if(session){ await carregarPerfil(); } else { renderLogin(); }
+}
+
+sb.auth.onAuthStateChange((_evt, session)=>{
+  state.session = session;
+  if(!session){ encerrarRealtime(); encerrarPresenca(); renderLogin(); }
+});
+
+function renderLogin(erro){
+  $app.innerHTML = `
+    <div class="login-wrap">
+      <div class="login-box">
+        <img src="/logo-nutricamp-completo.png" alt="Nutricamp" class="logo-login">
+        <h1>FOLLOW UP NUTRICAMP</h1>
+        <p>Agenda de visitas, pendências e recados</p>
+        <input type="text" id="email" placeholder="E-mail" autocomplete="username">
+        <input type="password" id="senha" placeholder="Senha" autocomplete="current-password">
+        <button id="btnLogin">Entrar</button>
+        <div class="login-erro">${erro||''}</div>
+      </div>
+    </div>`;
+  document.getElementById('btnLogin').onclick = fazerLogin;
+  document.getElementById('senha').addEventListener('keydown', e=>{ if(e.key==='Enter') fazerLogin(); });
+}
+
+async function fazerLogin(){
+  const email = document.getElementById('email').value.trim();
+  const senha = document.getElementById('senha').value;
+  const btn = document.getElementById('btnLogin');
+  btn.disabled = true; btn.textContent = 'Entrando...';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: senha });
+  if(error){ renderLogin('E-mail ou senha inválidos.'); return; }
+  state.session = data.session;
+  await carregarPerfil();
+}
+
+const PALETA_VENDEDORES = ['#2563eb','#e6432c','#16a34a','#9333ea','#0891b2','#ca8a04','#db2777','#4b5563'];
+// Cor/nome por usuário (não só vendedoras) — a Agenda agora é de todo mundo,
+// então qualquer papel pode ser dono de um item nela.
+function corUsuario(id){
+  const idx = state.todosPerfis.findIndex(u=>u.id===id);
+  return PALETA_VENDEDORES[idx>=0 ? idx % PALETA_VENDEDORES.length : 0];
+}
+function nomeUsuario(id){
+  return state.todosPerfis.find(u=>u.id===id)?.nome || '';
+}
+
+async function carregarPerfil(){
+  const uid = state.session.user.id;
+  const { data, error } = await sb.from('perfis').select('*').eq('id', uid).single();
+  if(error || !data){ renderLogin('Não foi possível carregar seu perfil. Contate o administrador.'); return; }
+  state.perfil = data;
+  if(!data.ativo){ await sb.auth.signOut(); renderLogin('Seu acesso está inativo. Fale com a coordenação.'); return; }
+  if(data.papel === 'vendedor'){ state.selecionado = data.id; }
+  else {
+    await carregarVendedores();
+    state.selecionado = state.vendedores[0]?.id || null;
+    state.vendedoresVisiveis = state.vendedores.map(v=>v.id);
+  }
+  state.view = 'agenda';
+  await Promise.all([ carregarTudo(), carregarPessoal(), carregarConversas(), carregarTodosPerfis() ]);
+  renderApp();
+}
+
+async function carregarVendedores(){
+  const { data } = await sb.from('perfis').select('*').eq('papel','vendedor').order('nome');
+  state.vendedores = data || [];
+}
+
+async function carregarTodosPerfis(){
+  const { data } = await sb.from('perfis').select('*').order('papel').order('nome');
+  state.todosPerfis = data || [];
+}
+
+// Agenda agora é compartilhada: TODO MUNDO vê os itens de todo mundo (transparência
+// total, a pedido do Marcelo), então visitas sempre busca tudo, sem filtrar por
+// vendedor_id — a visibilidade de verdade é garantida pela RLS da tabela `visitas`.
+// Relatórios continuam privados por vendedora (o gestor escolhe de quem ver).
+async function carregarTudo(){
+  const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
+  const qVisitas = sb.from('visitas').select('*').order('data_visita',{ascending:false});
+  let qRelatorios = sb.from('relatorios_visita').select('*').order('criado_em',{ascending:false});
+  if(!ehGestor){
+    if(!state.selecionado){ state.visitas=[]; state.relatorios=[]; return; }
+    qRelatorios = qRelatorios.eq('vendedor_id', state.selecionado);
+  }
+  const [v,rel] = await Promise.all([qVisitas, qRelatorios]);
+  state.visitas = v.data || [];
+  state.relatorios = rel.data || [];
+}
+
+// Notas pessoais, lembretes pessoais e pendências são sempre do usuário logado
+// (cada um só vê e edita as suas próprias) — não dependem de nenhum seletor de
+// vendedora, funcionam como um bloco de notas individual.
+async function carregarPessoal(){
+  const uid = state.perfil.id;
+  const [n,l,nb] = await Promise.all([
+    sb.from('notas_agenda').select('*').eq('autor_id', uid).order('criado_em',{ascending:false}),
+    sb.from('lembretes_pessoais').select('*').eq('autor_id', uid).order('data_alerta'),
+    sb.from('pendencias_notas').select('*').eq('vendedor_id', uid).order('categoria')
+  ]);
+  state.notas = n.data || [];
+  state.lembretes = l.data || [];
+  state.notebooks = nb.data || [];
+}
+
+// Conversas: todos os contatos (todo mundo fala com todo mundo) + mensagens
+// próprias (enviadas ou recebidas). O admin também enxerga tudo (supervisão),
+// via RLS — aqui buscamos só o que já vem liberado pelo banco.
+async function carregarConversas(){
+  const uid = state.perfil.id;
+  const [perfisRes, msgsRes] = await Promise.all([
+    sb.from('perfis').select('*').neq('id', uid).order('nome'),
+    sb.from('mensagens').select('*').or(`remetente_id.eq.${uid},destinatario_id.eq.${uid}`).order('criado_em')
+  ]);
+  state.contatos = perfisRes.data || [];
+  state.mensagens = msgsRes.data || [];
+}
+
+function nomeVendedorSelecionado(){
+  if(state.perfil.papel==='vendedor') return state.perfil.nome;
+  return state.vendedores.find(v=>v.id===state.selecionado)?.nome || '';
+}
+
+// ---------- TEMPO REAL (Supabase Realtime) ----------
+// Assina mudanças nas tabelas compartilhadas (visitas, recados, relatorios_visita)
+// para que novidades apareçam sem precisar recarregar a página. Para não apagar
+// o que alguém está digitando, se houver um campo de texto ativo com conteúdo no
+// momento do evento, os dados são recarregados em segundo plano mas a tela só é
+// redesenhada depois — a pessoa não perde o que estava escrevendo.
+let canalRealtime = null;
+
+function temRascunhoAtivo(){
+  const el = document.activeElement;
+  if(!el) return false;
+  const tag = el.tagName;
+  return (tag==='TEXTAREA' || tag==='INPUT') && !!el.value && el.value.trim().length>0;
+}
+
+async function aoReceberMudancaRealtime(){
+  if(!state.perfil) return;
+  await Promise.all([ carregarTudo(), carregarConversas() ]);
+  if(temRascunhoAtivo()) return;
+  renderApp();
+}
+
+function iniciarRealtime(){
+  if(canalRealtime || !state.perfil) return;
+  canalRealtime = sb.channel('followup-nutricamp-mudancas')
+    .on('postgres_changes', { event:'*', schema:'public', table:'visitas' }, aoReceberMudancaRealtime)
+    .on('postgres_changes', { event:'*', schema:'public', table:'relatorios_visita' }, aoReceberMudancaRealtime)
+    .on('postgres_changes', { event:'*', schema:'public', table:'mensagens' }, aoReceberMudancaRealtime)
+    .subscribe();
+}
+
+async function encerrarRealtime(){
+  if(canalRealtime){ await sb.removeChannel(canalRealtime); canalRealtime = null; }
+}
+
+// ---------- PRESENÇA (quem está online agora, em tempo real) ----------
+// Usa o recurso de Presence do Supabase Realtime: cada aba aberta "se marca
+// presente" num canal compartilhado; todo mundo que está nesse canal vê quem
+// mais está. Não grava nada no banco — é só enquanto a pessoa está com a
+// página aberta.
+let canalPresenca = null;
+
+function atualizarPresencaNaTela(){
+  renderOnlineChip();
+  if(state.view==='conversas'){ renderConversasLista(); }
+}
+
+function iniciarPresenca(){
+  if(canalPresenca || !state.perfil) return;
+  canalPresenca = sb.channel('followup-nutricamp-presenca', { config: { presence: { key: state.perfil.id } } });
+  canalPresenca
+    .on('presence', { event: 'sync' }, ()=>{
+      state.onlineIds = new Set(Object.keys(canalPresenca.presenceState()));
+      atualizarPresencaNaTela();
+    })
+    .subscribe(async (status)=>{
+      if(status === 'SUBSCRIBED'){
+        await canalPresenca.track({ nome: state.perfil.nome, papel: state.perfil.papel, desde: new Date().toISOString() });
+      }
+    });
+}
+
+async function encerrarPresenca(){
+  if(canalPresenca){ await sb.removeChannel(canalPresenca); canalPresenca = null; }
+  state.onlineIds = new Set();
+}
+
+function renderOnlineChip(){
+  const box = document.getElementById('onlineChipBox');
+  if(!box) return;
+  const meuId = state.perfil.id;
+  const outrosOnlineIds = [...state.onlineIds].filter(id=>id!==meuId);
+  const nomesOnline = outrosOnlineIds.map(id=>nomeUsuario(id)||state.contatos.find(c=>c.id===id)?.nome).filter(Boolean);
+
+  box.innerHTML = `
+    <div class="online-chip" id="onlineChipBtn"><span class="bolinha"></span>${outrosOnlineIds.length} online agora</div>
+    ${state.onlinePainelAberto ? `<div class="online-lista">
+      ${nomesOnline.length===0
+        ? `<div class="vazio">Só você, por enquanto.</div>`
+        : nomesOnline.map(n=>`<div class="item"><span class="bolinha"></span>${escapeHtml(n)}</div>`).join('')}
+    </div>` : ''}
+  `;
+  document.getElementById('onlineChipBtn').onclick = ()=>{ state.onlinePainelAberto = !state.onlinePainelAberto; renderOnlineChip(); };
+}
+
+const ICONES_ABA = { agenda:'📅', pendencias:'🗒️', conversas:'💬', relatorios:'📋', usuarios:'👥' };
+
+function iniciaisNome(nome){
+  return (nome||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase();
+}
+
+function renderApp(){
+  const p = state.perfil;
+  const ehGestor = p.papel==='admin' || p.papel==='coordenadora';
+  const abas = ehGestor
+    ? [['agenda','Agenda'],['pendencias','Pendências'],['conversas','Conversas'],['relatorios','Relatórios']].concat(p.papel==='admin' ? [['usuarios','Usuários']] : [])
+    : [['agenda','Agenda'],['pendencias','Pendências'],['conversas','Conversas'],['relatorios','Relatórios']];
+
+  // Conversas: badge de não lidas vale para qualquer papel (todo mundo fala com todo mundo).
+  const naoLidos = state.mensagens.filter(m=>m.destinatario_id===p.id && !m.lido).length;
+  // Relatórios: aviso para a gestão (admin/coordenadora) quando houver relatório sem resposta.
+  const relatoriosPendentes = ehGestor ? state.relatorios.filter(r=>!r.resposta).length : 0;
+  const mostrarAvisos = (naoLidos>0 && state.view!=='conversas') || (relatoriosPendentes>0 && state.view!=='relatorios');
+  const tituloAba = abas.find(([id])=>id===state.view)?.[1] || '';
+
+  $app.innerHTML = `
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="sidebar-topo">
+          <div class="logo-badge"><img src="/logo-nutricamp-mark.png" alt="Nutricamp"></div>
+          <div class="titulo-side">FOLLOW UP NUTRICAMP<span>${ehGestor ? 'Painel de gestão' : 'Meu espaço de vendas'}</span></div>
+        </div>
+        <nav class="sidebar-nav">
+          ${abas.map(([id,label])=>`
+            <button data-view="${id}" class="${state.view===id?'ativo':''}">
+              <span class="ic">${ICONES_ABA[id]||'•'}</span>${label}
+              ${id==='conversas'&&naoLidos>0?`<span class="badge-contagem">${naoLidos}</span>`:''}
+              ${id==='relatorios'&&relatoriosPendentes>0?`<span class="badge-contagem">${relatoriosPendentes}</span>`:''}
+            </button>`).join('')}
+        </nav>
+        <div id="onlineChipBox"></div>
+        <div class="sidebar-rodape">
+          <div class="avatar">${iniciaisNome(p.nome)}</div>
+          <div class="quem">
+            <div class="nome">${escapeHtml(p.nome)}</div>
+            <div class="papel">${p.papel}</div>
+          </div>
+          <button id="btnSairSide">Sair</button>
+        </div>
+      </aside>
+      <div class="main-area">
+        <div class="topbar">
+          <div class="titulo-topo">${ICONES_ABA[state.view]||''} ${tituloAba}</div>
+          <div class="userbox">
+            <span class="badge">${p.papel}</span>
+            <span>${escapeHtml(p.nome)}</span>
+            <button id="btnSair">Sair</button>
+          </div>
+        </div>
+        <nav class="mobile-nav">${abas.map(([id,label])=>`<button data-view="${id}" class="${state.view===id?'ativo':''}">${ICONES_ABA[id]||''} ${label}${id==='conversas'&&naoLidos>0?` (${naoLidos})`:''}${id==='relatorios'&&relatoriosPendentes>0?` (${relatoriosPendentes})`:''}</button>`).join('')}</nav>
+        ${mostrarAvisos ? `<div class="postits" id="postitsTopo"></div>` : ''}
+        ${ehGestor && state.view==='relatorios' ? `<div class="conteudo seletor">
+            <label style="font-size:12px;color:var(--cinza);display:block;margin-bottom:4px;">Vendedor(a)</label>
+            <select id="seletorVendedor">${state.vendedores.map(v=>`<option value="${v.id}" ${v.id===state.selecionado?'selected':''}>${v.nome}</option>`).join('')}</select>
+          </div>` : ''}
+        <div class="conteudo" id="miolo"></div>
+        <footer>Follow Up Nutricamp · sistema comercial interno</footer>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btnSair').onclick = async ()=>{ await encerrarRealtime(); await encerrarPresenca(); await sb.auth.signOut(); };
+  document.getElementById('btnSairSide').onclick = async ()=>{ await encerrarRealtime(); await encerrarPresenca(); await sb.auth.signOut(); };
+  document.querySelectorAll('.sidebar-nav button, nav.mobile-nav button').forEach(b=>b.onclick=()=>{ state.view=b.dataset.view; renderApp(); });
+  const sel = document.getElementById('seletorVendedor');
+  if(sel){ sel.onchange = async ()=>{ state.selecionado = sel.value; renderApp(); }; }
+
+  if(mostrarAvisos){ renderPostitsTopo(); }
+
+  if(state.view==='agenda') renderAgenda();
+  else if(state.view==='pendencias') renderPendencias();
+  else if(state.view==='conversas') renderConversas();
+  else if(state.view==='relatorios') renderRelatorios();
+  else if(state.view==='usuarios') renderUsuarios();
+
+  renderOnlineChip();
+  iniciarRealtime();
+  iniciarPresenca();
+}
+
+function renderPostitsTopo(){
+  const box = document.getElementById('postitsTopo');
+  if(!box) return;
+  const uid = state.perfil.id;
+  const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
+  let html = '';
+  if(state.view!=='conversas'){
+    const porContato = {};
+    state.mensagens.forEach(m=>{ if(m.destinatario_id===uid && !m.lido){ porContato[m.remetente_id] = (porContato[m.remetente_id]||0)+1; } });
+    html += Object.keys(porContato).map(cid=>{
+      const nome = state.contatos.find(c=>c.id===cid)?.nome || '—';
+      return `
+      <div class="postit">
+        <button data-id="${cid}" class="abrirConversaPostit">abrir conversa</button>
+        <div class="meta">💬 mensagem de ${escapeHtml(nome)}</div>
+        <p>${porContato[cid]} mensagem(ns) não lida(s)</p>
+      </div>`;
+    }).join('');
+  }
+  if(ehGestor && state.view!=='relatorios'){
+    const pendentes = state.relatorios.filter(r=>!r.resposta);
+    if(pendentes.length>0){
+      html += `
+      <div class="postit" style="border-color:#bcd4f7;border-left-color:#2563eb;background:#eef5ff;">
+        <button class="abrirRelatoriosPostit">ver relatórios</button>
+        <div class="meta" style="color:#2563eb;">📋 relatórios aguardando leitura</div>
+        <p>${pendentes.length} relatório(s) de visita aguardando leitura/resposta.</p>
+      </div>`;
+    }
+  }
+  box.innerHTML = html;
+  box.querySelectorAll('.abrirConversaPostit').forEach(b=>{
+    b.onclick = ()=>{ state.view='conversas'; state.conversaAberta=b.dataset.id; renderApp(); };
+  });
+  const btnRel = box.querySelector('.abrirRelatoriosPostit');
+  if(btnRel){ btnRel.onclick = ()=>{ state.view='relatorios'; renderApp(); }; }
+}
+
+function escapeHtml(s){
+  return String(s ?? '')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+
+// ---------- AGENDA (calendário mensal, sobrepondo todas as vendedoras para o gestor) ----------
+// Tipos genéricos de item de agenda — além de "visita", qualquer coisa pode ir
+// na agenda (tarefa, consulta médica, video call, etc). Fica tudo na tabela
+// `visitas` (coluna `tipo`), reaproveitando `cliente` como título do item.
+const TIPOS_ITEM_AGENDA = {
+  visita: { label: 'Visita a cliente', icone: '🚗' },
+  tarefa: { label: 'Tarefa / a fazer', icone: '✅' },
+  consulta_medica: { label: 'Consulta médica', icone: '🩺' },
+  video_call: { label: 'Video call', icone: '🎥' },
+  outro: { label: 'Outro', icone: '📌' },
+};
+
+function renderAgenda(){
+  const miolo = document.getElementById('miolo');
+  const hojeISO = isoLocal(new Date());
+
+  if(!state.agendaMes){ const hoje = new Date(); state.agendaMes = isoLocal(new Date(hoje.getFullYear(), hoje.getMonth(), 1)); }
+  if(!state.diaSelecionado){ state.diaSelecionado = hojeISO; }
+  const ref = new Date(state.agendaMes+'T00:00:00');
+  const dias = gerarGradeMes(ref);
+
+  // Agenda compartilhada: todo mundo que logar vê tudo que está aqui.
+  const itensPorDia = {};
+  state.visitas.forEach(v=>{ (itensPorDia[v.data_visita]=itensPorDia[v.data_visita]||[]).push(v); });
+
+  miolo.innerHTML = `
+    <div class="agenda-layout">
+      <div class="agenda-main">
+        <div class="semana-nav">
+          <button class="btn secundario pequeno" id="mesAnterior">‹ Anterior</button>
+          <div class="semana-label">${nomeMesAno(ref)}</div>
+          <button class="btn secundario pequeno" id="mesHoje">Hoje</button>
+          <button class="btn secundario pequeno" id="mesProximo">Próximo ›</button>
+        </div>
+        <p style="font-size:12px;color:var(--cinza);margin:-8px 0 12px;">Agenda compartilhada: tudo que é colocado aqui fica visível para todo mundo que logar.</p>
+        <div class="grade-mes">
+          ${['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(n=>`<div class="dia-semana-label">${n}</div>`).join('')}
+          ${dias.map(d=>{
+            const iso = isoLocal(d);
+            const noMes = d.getMonth()===ref.getMonth();
+            const evts = (itensPorDia[iso]||[]);
+            return `
+            <div class="dia-mes ${iso===hojeISO?'hoje':''} ${!noMes?'fora-mes':''} ${iso===state.diaSelecionado?'selecionado':''}" data-dia="${iso}">
+              <div class="dia-mes-num">${d.getDate()}</div>
+              <div class="dia-mes-pontos">
+                ${evts.slice(0,3).map(v=>`<span class="ponto" style="background:${corUsuario(v.vendedor_id)}" title="${TIPOS_ITEM_AGENDA[v.tipo]?.label||''}"></span>`).join('')}
+                ${evts.length>3 ? `<span class="mais-itens">+${evts.length-3}</span>` : ''}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="dia-detalhe" id="diaDetalhe"></div>
+      </div>
+      <div class="agenda-sidebar">
+        <div class="mini-meses" id="miniMeses"></div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('mesAnterior').onclick = ()=>{ state.agendaMes = isoLocal(addMeses(ref,-1)); renderAgenda(); };
+  document.getElementById('mesProximo').onclick = ()=>{ state.agendaMes = isoLocal(addMeses(ref,1)); renderAgenda(); };
+  document.getElementById('mesHoje').onclick = ()=>{ const h=new Date(); state.agendaMes = isoLocal(new Date(h.getFullYear(),h.getMonth(),1)); state.diaSelecionado = hojeISO; renderAgenda(); };
+
+  miolo.querySelectorAll('.dia-mes').forEach(cel=>{
+    cel.onclick = ()=>{ state.diaSelecionado = cel.dataset.dia; renderAgenda(); };
+  });
+
+  renderMiniMeses(ref, itensPorDia);
+  renderDiaDetalhe();
+}
+
+// Miniaturas do mês anterior e do próximo, só para espiar — clicar num dia
+// delas pula direto para aquele mês/dia no calendário principal.
+function renderMiniMeses(ref, itensPorDia){
+  const box = document.getElementById('miniMeses');
+  if(!box) return;
+  const hojeISO = isoLocal(new Date());
+  const montar = (refMes) => {
+    const dias = gerarGradeMes(refMes);
+    return `
+    <div class="mini-mes" data-ref="${isoLocal(refMes)}">
+      <div class="mini-mes-titulo">${nomeMesAno(refMes)}</div>
+      <div class="mini-mes-grade">
+        ${['D','S','T','Q','Q','S','S'].map(n=>`<div class="mini-mes-label">${n}</div>`).join('')}
+        ${dias.map(d=>{
+          const iso = isoLocal(d);
+          const noMes = d.getMonth()===refMes.getMonth();
+          const mesDoDia = isoLocal(new Date(d.getFullYear(), d.getMonth(), 1));
+          const tem = !!(itensPorDia[iso]||[]).length;
+          return `<div class="mini-mes-dia ${!noMes?'fora-mes':''} ${iso===hojeISO?'hoje':''} ${tem?'tem-item':''}" data-dia="${iso}" data-mes="${mesDoDia}">${d.getDate()}</div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  };
+  box.innerHTML = montar(addMeses(ref,-1)) + montar(addMeses(ref,1));
+  box.querySelectorAll('.mini-mes-dia').forEach(cel=>{
+    cel.onclick = ()=>{ state.agendaMes = cel.dataset.mes; state.diaSelecionado = cel.dataset.dia; renderAgenda(); };
+  });
+}
+
+function renderDiaDetalhe(){
+  const box = document.getElementById('diaDetalhe');
+  if(!box) return;
+  const iso = state.diaSelecionado;
+  const evts = state.visitas.filter(v=>v.data_visita===iso).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
+
+  box.innerHTML = `
+    <div class="dia-detalhe-titulo">${fmtDataLonga(iso)}</div>
+    <div id="detalheVisitas"></div>
+    <button class="btn pequeno" id="btnNovoItem" style="margin-top:6px;">+ Adicionar nesse dia</button>
+    <div class="form-row" id="formNovoItem" style="flex-direction:column;align-items:stretch;">
+      <select id="novoTipoItem">${Object.entries(TIPOS_ITEM_AGENDA).map(([v,t])=>`<option value="${v}">${t.icone} ${t.label}</option>`).join('')}</select>
+      <input type="text" id="novoTitulo" placeholder="Título (ex: Visita Fazenda Boa Vista, Dentista, Reunião com fornecedor...)">
+      <div class="linha" style="gap:10px;">
+        <input type="time" id="novaHora">
+        <button class="btn" id="btnAddItem">Adicionar</button>
+      </div>
+    </div>
+  `;
+
+  const boxV = document.getElementById('detalheVisitas');
+  if(evts.length===0){
+    boxV.innerHTML = `<div class="vazio" style="padding:14px 4px;">Nada agendado neste dia.</div>`;
+  } else {
+    boxV.innerHTML = evts.map(v=>{
+      const tipo = TIPOS_ITEM_AGENDA[v.tipo] || TIPOS_ITEM_AGENDA.outro;
+      const podeEditarEsta = state.perfil.papel==='admin' || v.vendedor_id===state.perfil.id;
+      const nomeDono = nomeUsuario(v.vendedor_id);
+      return `
+      <div class="card" style="border-left:4px solid ${corUsuario(v.vendedor_id)};">
+        <div class="linha">
+          <h4>${tipo.icone} ${v.hora?v.hora.slice(0,5)+' · ':''}${escapeHtml(v.cliente)}${nomeDono?` <span style="font-weight:400;font-size:11.5px;color:var(--cinza);">(${escapeHtml(nomeDono)})</span>`:''}</h4>
+          ${tagStatus(v.status)}
+        </div>
+        ${v.relatorio ? `<div class="evento-relatorio"><b>Anotações:</b> ${escapeHtml(v.relatorio)}</div>` : ''}
+        ${podeEditarEsta ? `
+          <details style="margin-top:8px;">
+            <summary style="cursor:pointer;font-size:12.5px;color:var(--laranja);">Atualizar</summary>
+            <div style="margin-top:8px;">
+              <select data-id="${v.id}" class="selStatus">
+                <option value="planejada" ${v.status==='planejada'?'selected':''}>Planejada</option>
+                <option value="realizada" ${v.status==='realizada'?'selected':''}>Realizada</option>
+                <option value="cancelada" ${v.status==='cancelada'?'selected':''}>Cancelada</option>
+              </select>
+              <textarea data-id="${v.id}" class="txtRelatorio" placeholder="Anotações...">${v.relatorio||''}</textarea>
+              <div class="linha" style="margin-top:6px;">
+                <button class="btn pequeno btnSalvarVisita" data-id="${v.id}">Salvar</button>
+                <button class="btn pequeno perigo btnApagarVisita" data-id="${v.id}">Excluir</button>
+              </div>
+            </div>
+          </details>` : ''}
+      </div>`;
+    }).join('');
+    boxV.querySelectorAll('.btnSalvarVisita').forEach(btn=>{ btn.onclick = ()=>salvarVisita(btn.dataset.id); });
+    boxV.querySelectorAll('.btnApagarVisita').forEach(btn=>{ btn.onclick = ()=>apagarVisita(btn.dataset.id); });
+  }
+
+  const btnNovo = document.getElementById('btnNovoItem');
+  const form = document.getElementById('formNovoItem');
+  btnNovo.onclick = ()=>{ form.style.display = form.style.display==='flex' ? 'none' : 'flex'; };
+  document.getElementById('btnAddItem').onclick = criarVisita;
+}
+
+async function criarVisita(){
+  const cliente = document.getElementById('novoTitulo').value.trim();
+  const tipo = document.getElementById('novoTipoItem').value;
+  const data_visita = state.diaSelecionado;
+  const hora = document.getElementById('novaHora').value || null;
+  if(!cliente || !data_visita){ alert('Escreva um título para o item.'); return; }
+  const { error } = await sb.from('visitas').insert({ vendedor_id: state.perfil.id, cliente, data_visita, hora, tipo });
+  if(error){ alert('Erro ao salvar: '+error.message); return; }
+  await carregarTudo(); renderAgenda();
+}
+
+async function salvarVisita(id){
+  const status = document.querySelector(`.selStatus[data-id="${id}"]`).value;
+  const relatorio = document.querySelector(`.txtRelatorio[data-id="${id}"]`).value;
+  const { error } = await sb.from('visitas').update({ status, relatorio, atualizado_em: new Date().toISOString() }).eq('id', id);
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarTudo(); renderAgenda();
+}
+
+async function apagarVisita(id){
+  const { error } = await sb.from('visitas').delete().eq('id', id);
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarTudo(); renderAgenda();
+}
+
+// ---------- PENDENCIAS (caderno 100% pessoal: um bloco de texto por categoria,
+// estilo Notas do Mac — ninguém mais vê, nem o admin) ----------
+let timerAutosaveNotebook = null;
+
+function renderPendencias(){
+  const miolo = document.getElementById('miolo');
+  const notebooks = state.notebooks.slice().sort((a,b)=> a.categoria.localeCompare(b.categoria));
+  const aberto = state.notebookAberto ? notebooks.find(n=>n.id===state.notebookAberto) : null;
+
+  if(aberto){
+    miolo.innerHTML = `
+      <div class="linha" style="margin-bottom:10px;">
+        <button class="btn secundario pequeno" id="btnVoltarNotebooks">‹ Voltar</button>
+        <div style="flex:1;"></div>
+        <span id="statusNotebook" style="font-size:11.5px;color:var(--cinza);">${state.notebookStatus}</span>
+        <button class="btn pequeno perigo" id="btnApagarNotebook">Excluir categoria</button>
+      </div>
+      <div class="categoria-titulo" style="font-size:15px;">${escapeHtml(aberto.categoria)}</div>
+      <textarea id="textoNotebook" placeholder="Escreva o que quiser aqui — fica salvo automaticamente..." style="min-height:420px;font-size:14.5px;line-height:1.5;">${escapeHtml(aberto.conteudo)}</textarea>
+    `;
+    document.getElementById('btnVoltarNotebooks').onclick = ()=>{ state.notebookAberto = null; state.notebookStatus=''; renderPendencias(); };
+    document.getElementById('btnApagarNotebook').onclick = async ()=>{
+      await sb.from('pendencias_notas').delete().eq('id', aberto.id);
+      state.notebookAberto = null; state.notebookStatus='';
+      await carregarPessoal(); renderApp();
+    };
+    const campo = document.getElementById('textoNotebook');
+    campo.focus();
+    campo.selectionStart = campo.selectionEnd = campo.value.length;
+    const statusEl = document.getElementById('statusNotebook');
+    campo.addEventListener('input', ()=>{
+      statusEl.textContent = 'Escrevendo...';
+      clearTimeout(timerAutosaveNotebook);
+      timerAutosaveNotebook = setTimeout(()=>salvarNotebook(aberto.id, campo.value, statusEl), 1000);
+    });
+    campo.addEventListener('blur', ()=>{
+      clearTimeout(timerAutosaveNotebook);
+      salvarNotebook(aberto.id, campo.value, statusEl);
+    });
+    return;
+  }
+
+  miolo.innerHTML = `
+    <p style="font-size:12px;color:var(--cinza);margin-top:-4px;">Seu caderno pessoal — só você vê, nem o admin tem acesso. Cada categoria é uma página só sua, tipo Notas do Mac: clique para abrir e escrever à vontade.</p>
+    <div class="form-row">
+      <input type="text" id="novaCategoria" placeholder="Nova categoria (ex: Alltech, Pessoal, Vendas...)">
+      <button class="btn" id="btnNovaCategoria">+ Criar categoria</button>
+    </div>
+    <div id="listaNotebooks"></div>
+  `;
+  const lista = document.getElementById('listaNotebooks');
+  if(notebooks.length===0){
+    lista.innerHTML = `<div class="vazio">Nenhuma categoria ainda — crie a primeira acima.</div>`;
+  } else {
+    lista.innerHTML = notebooks.map(nb=>{
+      const preview = (nb.conteudo||'').trim().split('\n')[0]?.slice(0,90) || '(vazio)';
+      return `
+      <div class="card notebook-card" data-id="${nb.id}" style="cursor:pointer;">
+        <div class="categoria-titulo">${escapeHtml(nb.categoria)}</div>
+        <div style="font-size:12.5px;color:var(--cinza);margin-top:6px;">${escapeHtml(preview)}</div>
+        <div style="font-size:10.5px;color:var(--cinza);margin-top:6px;">atualizado em ${new Date(nb.atualizado_em).toLocaleDateString('pt-BR')}</div>
+      </div>`;
+    }).join('');
+    lista.querySelectorAll('.notebook-card').forEach(card=>{
+      card.onclick = ()=>{ state.notebookAberto = card.dataset.id; state.notebookStatus=''; renderPendencias(); };
+    });
+  }
+  document.getElementById('btnNovaCategoria').onclick = criarNotebook;
+}
+
+async function salvarNotebook(id, conteudo, statusEl){
+  const { error } = await sb.from('pendencias_notas').update({ conteudo, atualizado_em: new Date().toISOString() }).eq('id', id);
+  const nb = state.notebooks.find(n=>n.id===id);
+  if(nb) nb.conteudo = conteudo;
+  if(statusEl){ statusEl.textContent = error ? 'Erro ao salvar' : `Salvo às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`; }
+}
+
+async function criarNotebook(){
+  const campo = document.getElementById('novaCategoria');
+  const categoria = campo.value.trim();
+  if(!categoria){ alert('Escreva o nome da categoria.'); return; }
+  const existente = state.notebooks.find(n=>n.categoria.toLowerCase()===categoria.toLowerCase());
+  if(existente){ state.notebookAberto = existente.id; renderPendencias(); return; }
+  const { data, error } = await sb.from('pendencias_notas').insert({ vendedor_id: state.perfil.id, categoria, conteudo:'' }).select().single();
+  if(error){ alert('Erro: '+error.message); return; }
+  state.notebooks.push(data);
+  state.notebookAberto = data.id;
+  renderPendencias();
+}
+
+// ---------- CONVERSAS (chat interno estilo WhatsApp — todo mundo fala com todo mundo) ----------
+function renderConversas(){
+  const miolo = document.getElementById('miolo');
+  const hojeISO = isoLocal(new Date());
+  const lembretesOrdenados = state.lembretes.slice().sort((a,b)=>
+    (a.concluido===b.concluido?0:(a.concluido?1:-1)) || a.data_alerta.localeCompare(b.data_alerta));
+  const lembretesAbertos = lembretesOrdenados.filter(l=>!l.concluido).length;
+
+  miolo.innerHTML = `
+    <details class="bloco-opcional" style="margin-bottom:14px;">
+      <summary>🔔 Meus lembretes${lembretesAbertos>0?` (${lembretesAbertos})`:''} — só você vê, não é enviado a ninguém</summary>
+      <div style="padding:10px 0 2px;">
+        <div class="form-row">
+          <textarea id="novoLembreteTexto" placeholder="Me lembrar de..." style="flex:2;min-width:200px;"></textarea>
+          <input type="date" id="novoLembreteData" value="${hojeISO}">
+          <button class="btn" id="btnAddLembrete">Adicionar lembrete</button>
+        </div>
+        <div id="listaLembretes"></div>
+      </div>
+    </details>
+    <div class="conversas-layout">
+      <div class="conversas-lista" id="conversasLista"></div>
+      <div class="conversas-thread" id="conversasThread"></div>
+    </div>
+  `;
+
+  const listaL = document.getElementById('listaLembretes');
+  if(lembretesOrdenados.length===0){
+    listaL.innerHTML = `<div class="vazio">Nenhum lembrete por aqui.</div>`;
+  } else {
+    listaL.innerHTML = lembretesOrdenados.map(l=>{
+      const vencido = !l.concluido && l.data_alerta <= hojeISO;
+      return `
+      <div class="lembrete ${vencido?'vencido':''} ${l.concluido?'feito':''}">
+        <div class="linha">
+          <div class="checklist">
+            <input type="checkbox" class="chkLembrete" data-id="${l.id}" ${l.concluido?'checked':''}>
+            <div>
+              <div class="lembrete-data">${fmtData(l.data_alerta)}${vencido?' · atrasado':''}</div>
+              <div class="lembrete-texto ${l.concluido?'concluida':''}">${escapeHtml(l.texto)}</div>
+            </div>
+          </div>
+          <button class="btn pequeno perigo btnApagarLembrete" data-id="${l.id}" style="padding:4px 8px;font-size:11px;">apagar</button>
+        </div>
+      </div>`;
+    }).join('');
+    listaL.querySelectorAll('.chkLembrete').forEach(chk=>{
+      chk.onchange = async ()=>{
+        await sb.from('lembretes_pessoais').update({ concluido: chk.checked }).eq('id', chk.dataset.id);
+        await carregarPessoal(); renderApp();
+      };
+    });
+    listaL.querySelectorAll('.btnApagarLembrete').forEach(b=>{
+      b.onclick = async ()=>{
+        await sb.from('lembretes_pessoais').delete().eq('id', b.dataset.id);
+        await carregarPessoal(); renderApp();
+      };
+    });
+  }
+  document.getElementById('btnAddLembrete').onclick = criarLembrete;
+
+  renderConversasLista();
+  renderThreadConversa();
+}
+
+async function criarLembrete(){
+  const texto = document.getElementById('novoLembreteTexto').value.trim();
+  const data_alerta = document.getElementById('novoLembreteData').value;
+  if(!texto || !data_alerta){ alert('Escreva o lembrete e escolha a data.'); return; }
+  const { error } = await sb.from('lembretes_pessoais').insert({ autor_id: state.perfil.id, data_alerta, texto });
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarPessoal(); renderApp();
+}
+
+function renderConversasLista(){
+  const box = document.getElementById('conversasLista');
+  if(!box) return;
+  const uid = state.perfil.id;
+  const naoLidosPorContato = {};
+  state.mensagens.forEach(m=>{ if(m.destinatario_id===uid && !m.lido){ naoLidosPorContato[m.remetente_id] = (naoLidosPorContato[m.remetente_id]||0)+1; } });
+  if(state.contatos.length===0){
+    box.innerHTML = `<div class="vazio" style="padding:16px 8px;">Nenhum outro usuário cadastrado ainda.</div>`;
+    return;
+  }
+  box.innerHTML = state.contatos.map(c=>{
+    const n = naoLidosPorContato[c.id]||0;
+    return `
+    <button class="contato-item ${state.conversaAberta===c.id?'ativo':''}" data-id="${c.id}">
+      <div class="avatar-mini ${state.onlineIds.has(c.id)?'online':''}">${iniciaisNome(c.nome)}</div>
+      <div class="contato-info">
+        <div class="contato-nome">${escapeHtml(c.nome)}</div>
+        <div class="contato-papel">${c.papel}${state.onlineIds.has(c.id)?' · online':''}</div>
+      </div>
+      ${n>0?`<span class="badge-contagem">${n}</span>`:''}
+    </button>`;
+  }).join('');
+  box.querySelectorAll('.contato-item').forEach(btn=>{
+    btn.onclick = ()=>{ state.conversaAberta = btn.dataset.id; state.anexoSelecionado = null; renderConversasLista(); renderThreadConversa(); };
+  });
+}
+
+function renderThreadConversa(){
+  const box = document.getElementById('conversasThread');
+  if(!box) return;
+  const uid = state.perfil.id;
+  const contatoId = state.conversaAberta;
+  if(!contatoId){
+    box.innerHTML = `<div class="vazio" style="padding:50px 10px;text-align:center;">Escolha uma conversa à esquerda para começar.</div>`;
+    return;
+  }
+  const contato = state.contatos.find(c=>c.id===contatoId);
+  if(!contato){
+    box.innerHTML = `<div class="vazio" style="padding:50px 10px;text-align:center;">Essa pessoa não está mais disponível.</div>`;
+    return;
+  }
+  const msgs = state.mensagens
+    .filter(m=> (m.remetente_id===uid && m.destinatario_id===contatoId) || (m.remetente_id===contatoId && m.destinatario_id===uid))
+    .slice().sort((a,b)=> new Date(a.criado_em)-new Date(b.criado_em));
+
+  box.innerHTML = `
+    <div class="thread-header">
+      <div class="avatar-mini ${state.onlineIds.has(contato.id)?'online':''}">${iniciaisNome(contato.nome)}</div>
+      <div>
+        <div class="contato-nome">${escapeHtml(contato.nome)}</div>
+        <div class="contato-papel">${contato.papel}${state.onlineIds.has(contato.id)?' · online agora':''}</div>
+      </div>
+    </div>
+    <div class="conversa" id="listaMensagens"></div>
+    <div class="compose-box">
+      <input type="file" id="anexoInput" style="display:none;">
+      <button class="btn secundario pequeno" id="btnAnexar" type="button" title="Anexar arquivo">📎</button>
+      <span id="anexoNomeSel" style="font-size:11.5px;color:var(--cinza);"></span>
+      <textarea id="textoMensagem" placeholder="Escreva uma mensagem..."></textarea>
+      <button class="btn" id="btnEnviarMsg">Enviar</button>
+    </div>
+  `;
+
+  const listaM = document.getElementById('listaMensagens');
+  if(msgs.length===0){
+    listaM.innerHTML = `<div class="msg-vazio">Nenhuma mensagem ainda. Diga oi!</div>`;
+  } else {
+    const hojeFmt = fmtData(isoLocal(new Date()));
+    let diaAnterior = null;
+    listaM.innerHTML = msgs.map(m=>{
+      const minha = m.remetente_id===uid;
+      const diaMsg = new Date(m.criado_em).toLocaleDateString('pt-BR');
+      const divisor = diaMsg!==diaAnterior ? `<div class="conversa-divisor"><span>${diaMsg===hojeFmt?'Hoje':diaMsg}</span></div>` : '';
+      diaAnterior = diaMsg;
+      return `${divisor}
+      <div class="msg-linha ${minha?'minha':''}">
+        <div class="msg-bolha">
+          ${m.conteudo ? `<p>${escapeHtml(m.conteudo)}</p>` : ''}
+          ${m.anexo_path ? `<div class="anexo-msg" data-path="${escapeHtml(m.anexo_path)}" data-tipo="${escapeHtml(m.anexo_tipo||'')}" data-nome="${escapeHtml(m.anexo_nome||'arquivo')}"><span class="anexo-carregando">📎 ${escapeHtml(m.anexo_nome||'arquivo')}</span></div>` : ''}
+          <div class="msg-rodape">
+            <span>${new Date(m.criado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>
+            ${minha ? `<span>${m.lido?'lido':'enviado'}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    listaM.scrollTop = listaM.scrollHeight;
+    carregarAnexosVisiveis(listaM);
+  }
+
+  document.getElementById('btnAnexar').onclick = ()=>document.getElementById('anexoInput').click();
+  document.getElementById('anexoInput').onchange = (e)=>{
+    const f = e.target.files[0] || null;
+    state.anexoSelecionado = f;
+    document.getElementById('anexoNomeSel').textContent = f ? `📎 ${f.name}` : '';
+  };
+  document.getElementById('btnEnviarMsg').onclick = ()=>enviarMensagem(contatoId);
+  document.getElementById('textoMensagem').addEventListener('keydown', e=>{
+    if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); enviarMensagem(contatoId); }
+  });
+
+  const idsNaoLidas = msgs.filter(m=>m.destinatario_id===uid && !m.lido).map(m=>m.id);
+  if(idsNaoLidas.length>0){ marcarMensagensLidas(idsNaoLidas); }
+}
+
+// Os anexos ficam num bucket privado — cada mensagem guarda só o caminho, e a
+// URL de download é gerada (temporária, assinada) na hora de exibir.
+async function carregarAnexosVisiveis(container){
+  const els = [...container.querySelectorAll('.anexo-msg')];
+  await Promise.all(els.map(async el=>{
+    const path = el.dataset.path;
+    const tipo = el.dataset.tipo || '';
+    const nome = el.dataset.nome || 'arquivo';
+    const { data, error } = await sb.storage.from('chat-anexos').createSignedUrl(path, 3600);
+    if(error || !data?.signedUrl){ el.innerHTML = `<span class="anexo-carregando">📎 ${escapeHtml(nome)} (indisponível)</span>`; return; }
+    if(tipo.startsWith('image/')){
+      el.innerHTML = `<a href="${data.signedUrl}" target="_blank" rel="noopener"><img src="${data.signedUrl}" class="anexo-imagem" alt="${escapeHtml(nome)}"></a>`;
+    } else {
+      el.innerHTML = `<a href="${data.signedUrl}" target="_blank" rel="noopener" class="anexo-arquivo">📎 ${escapeHtml(nome)}</a>`;
+    }
+  }));
+}
+
+async function enviarMensagem(destinatario_id){
+  const campo = document.getElementById('textoMensagem');
+  const conteudo = campo.value.trim();
+  const arquivo = state.anexoSelecionado;
+  if(!conteudo && !arquivo) return;
+  const btn = document.getElementById('btnEnviarMsg');
+  if(btn){ btn.disabled = true; btn.textContent = 'Enviando...'; }
+  try {
+    let anexo_path=null, anexo_nome=null, anexo_tipo=null;
+    if(arquivo){
+      if(arquivo.size > 15*1024*1024){ alert('Arquivo muito grande (máximo 15MB).'); return; }
+      const caminho = `${state.perfil.id}/${Date.now()}_${arquivo.name}`;
+      const { error: upErr } = await sb.storage.from('chat-anexos').upload(caminho, arquivo);
+      if(upErr){ alert('Erro ao enviar o anexo: '+upErr.message); return; }
+      anexo_path = caminho; anexo_nome = arquivo.name; anexo_tipo = arquivo.type || 'application/octet-stream';
+    }
+    const { error } = await sb.from('mensagens').insert({ remetente_id: state.perfil.id, destinatario_id, conteudo: conteudo || null, anexo_path, anexo_nome, anexo_tipo });
+    if(error){ alert('Erro ao enviar: '+error.message); return; }
+    campo.value = '';
+    state.anexoSelecionado = null;
+    const anexoNomeSel = document.getElementById('anexoNomeSel'); if(anexoNomeSel) anexoNomeSel.textContent='';
+    const anexoInput = document.getElementById('anexoInput'); if(anexoInput) anexoInput.value='';
+    await carregarConversas();
+    renderThreadConversa();
+    renderConversasLista();
+  } catch(e){
+    alert('Falha de conexão ao enviar a mensagem. Tente novamente. Detalhe: '+(e?.message || e));
+  } finally {
+    if(btn){ btn.disabled = false; btn.textContent = 'Enviar'; }
+  }
+}
+
+async function marcarMensagensLidas(ids){
+  await sb.from('mensagens').update({ lido:true }).in('id', ids);
+  state.mensagens.forEach(m=>{ if(ids.includes(m.id)) m.lido = true; });
+  renderConversasLista();
+}
+
+// ---------- RELATORIOS (vendedora descreve como foi a visita, gestor responde) ----------
+const EMAILS_GESTAO = ['alynevanham@nutricamp.com.br','marcelomasson@me.com'];
+
+function linkMailtoRelatorio(r, nomeVendedor){
+  const assunto = encodeURIComponent(`Relatório de visitas — ${nomeVendedor} — ${r.titulo}`);
+  const corpo = encodeURIComponent(`${r.conteudo}${r.resposta ? `\n\n— Resposta: ${r.resposta}` : ''}\n\n— enviado via Follow Up Nutricamp`);
+  return `mailto:${EMAILS_GESTAO.join(',')}?subject=${assunto}&body=${corpo}`;
+}
+
+function cardsRelatorios(lista, opts){
+  const { mostrarNome, podeResponder } = opts;
+  if(lista.length===0){
+    return `<div class="vazio">Nenhum relatório por aqui ainda.</div>`;
+  }
+  return lista.map(r=>{
+    const nomeV = mostrarNome ? (state.vendedores.find(v=>v.id===r.vendedor_id)?.nome || state.perfil.nome) : state.perfil.nome;
+    const podeExcluir = state.perfil.papel==='admin' || (r.vendedor_id===state.perfil.id && !!r.resposta);
+    return `
+    <div class="card">
+      <div class="linha">
+        <h4>${escapeHtml(r.titulo)}</h4>
+        <span style="font-size:11px;color:var(--cinza);">${new Date(r.criado_em).toLocaleDateString('pt-BR')}</span>
+      </div>
+      ${mostrarNome ? `<div style="font-size:11.5px;color:var(--cinza);margin-bottom:4px;">${escapeHtml(nomeV)}</div>` : ''}
+      <div class="pendencia-texto">${escapeHtml(r.conteudo)}</div>
+      ${r.resposta ? `
+        <div class="evento-relatorio" style="margin-top:8px;">
+          <b>Resposta:</b> ${escapeHtml(r.resposta)}
+        </div>` : (podeResponder ? `
+        <details style="margin-top:8px;">
+          <summary style="cursor:pointer;font-size:12.5px;color:var(--laranja);">Responder</summary>
+          <div style="margin-top:8px;">
+            <textarea class="txtResposta" data-id="${r.id}" placeholder="Escreva a resposta..."></textarea>
+            <button class="btn pequeno btnResponder" data-id="${r.id}">Enviar resposta</button>
+          </div>
+        </details>` : `<div style="font-size:11.5px;color:var(--cinza);margin-top:6px;">Aguardando resposta da coordenação.</div>`)}
+      <div class="linha" style="margin-top:10px;">
+        <a class="btn pequeno secundario" href="${linkMailtoRelatorio(r, nomeV)}">✉️ Enviar por e-mail</a>
+        ${podeExcluir ? `<button class="btn pequeno perigo btnApagarRelatorio" data-id="${r.id}">Excluir</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function ligarBotoesRelatorios(container){
+  container.querySelectorAll('.btnResponder').forEach(btn=>{
+    btn.onclick = ()=>responderRelatorio(btn.dataset.id);
+  });
+  container.querySelectorAll('.btnApagarRelatorio').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const { error } = await sb.from('relatorios_visita').delete().eq('id', btn.dataset.id);
+      if(error){ alert('Só é possível excluir depois de uma resposta da coordenação (ou se você for admin).'); return; }
+      await carregarTudo(); renderApp();
+    };
+  });
+}
+
+function renderRelatorios(){
+  const miolo = document.getElementById('miolo');
+  const ehGestor = state.perfil.papel==='admin' || state.perfil.papel==='coordenadora';
+  const meusRelatorios = state.relatorios.filter(r=>r.vendedor_id===state.perfil.id);
+  const relatoriosDaSelecionada = ehGestor ? state.relatorios.filter(r=>r.vendedor_id===state.selecionado) : [];
+
+  miolo.innerHTML = `
+    <div class="secao-titulo">✍️ Meus relatórios de visita</div>
+    <div class="form-row" style="flex-direction:column;align-items:stretch;">
+      <input type="text" id="novoTituloRelatorio" placeholder="Título (ex: Visita Fazenda Boa Vista)">
+      <textarea id="novoConteudoRelatorio" placeholder="Descreva como foi a visita: o que foi tratado, produtos apresentados, próximos passos..."></textarea>
+      <button class="btn" id="btnAddRelatorio" style="align-self:flex-start;">Salvar relatório</button>
+    </div>
+    <p style="font-size:12px;color:var(--cinza);margin-top:-6px;">Depois de salvar, use "Enviar por e-mail" para mandar para a coordenadora e o Marcelo. Só dá pra excluir depois que houver uma resposta aqui dentro (ou se você for admin).</p>
+    <div id="listaMeusRelatorios"></div>
+
+    ${ehGestor ? `
+    <div class="secao-titulo">📋 Relatórios de ${escapeHtml(nomeVendedorSelecionado())}</div>
+    <div id="listaRelatoriosVendedora"></div>` : ''}
+  `;
+
+  const listaMeus = document.getElementById('listaMeusRelatorios');
+  listaMeus.innerHTML = cardsRelatorios(meusRelatorios, { mostrarNome:false, podeResponder:false });
+  ligarBotoesRelatorios(listaMeus);
+  document.getElementById('btnAddRelatorio').onclick = criarRelatorio;
+
+  if(ehGestor){
+    const listaVend = document.getElementById('listaRelatoriosVendedora');
+    listaVend.innerHTML = cardsRelatorios(relatoriosDaSelecionada, { mostrarNome:false, podeResponder:true });
+    ligarBotoesRelatorios(listaVend);
+  }
+}
+
+async function criarRelatorio(){
+  const titulo = document.getElementById('novoTituloRelatorio').value.trim();
+  const conteudo = document.getElementById('novoConteudoRelatorio').value.trim();
+  if(!titulo || !conteudo){ alert('Preencha o título e a descrição da visita.'); return; }
+  const { error } = await sb.from('relatorios_visita').insert({ vendedor_id: state.perfil.id, titulo, conteudo });
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarTudo(); renderApp();
+}
+
+async function responderRelatorio(id){
+  const resposta = document.querySelector(`.txtResposta[data-id="${id}"]`).value.trim();
+  if(!resposta){ alert('Escreva a resposta.'); return; }
+  const { error } = await sb.from('relatorios_visita').update({ resposta, respondido_por: state.perfil.id, respondido_em: new Date().toISOString() }).eq('id', id);
+  if(error){ alert('Erro: '+error.message); return; }
+  await carregarTudo(); renderApp();
+}
+
+// ---------- USUARIOS (admin) ----------
+async function renderUsuarios(){
+  const miolo = document.getElementById('miolo');
+  miolo.innerHTML = `<div class="vazio">Carregando...</div>`;
+  await carregarTodosPerfis();
+  miolo.innerHTML = `
+    <p style="font-size:13px;color:var(--cinza);">Para criar um novo login, informe nome, e-mail, telefone e papel — o cadastro é feito no backend por segurança (senha temporária enviada à parte).</p>
+    <table>
+      <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Telefone</th><th>Ativo</th><th></th></tr></thead>
+      <tbody>
+        ${state.todosPerfis.map(u=>`
+          <tr>
+            <td>${escapeHtml(u.nome)}</td>
+            <td>${escapeHtml(u.email)}</td>
+            <td><select class="selPapel" data-id="${u.id}" ${u.id===state.perfil.id?'disabled':''}>
+                  <option value="vendedor" ${u.papel==='vendedor'?'selected':''}>vendedor</option>
+                  <option value="coordenadora" ${u.papel==='coordenadora'?'selected':''}>coordenadora</option>
+                  <option value="admin" ${u.papel==='admin'?'selected':''}>admin</option>
+                </select></td>
+            <td><input type="tel" class="inpTelefone" data-id="${u.id}" value="${u.telefone||''}" placeholder="(00) 00000-0000" style="width:130px;"></td>
+            <td><input type="checkbox" class="chkAtivo" data-id="${u.id}" ${u.ativo?'checked':''} ${u.id===state.perfil.id?'disabled':''}></td>
+            <td><button class="btn pequeno btnSalvarUsuario" data-id="${u.id}">Salvar</button></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+  `;
+  miolo.querySelectorAll('.btnSalvarUsuario').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.id;
+      const papel = miolo.querySelector(`.selPapel[data-id="${id}"]`).value;
+      const telefone = miolo.querySelector(`.inpTelefone[data-id="${id}"]`).value.trim();
+      const ativo = miolo.querySelector(`.chkAtivo[data-id="${id}"]`).checked;
+      const { error } = await sb.from('perfis').update({ papel, telefone, ativo }).eq('id', id);
+      if(error){ alert('Erro: '+error.message); return; }
+      btn.textContent = 'Salvo ✓';
+      setTimeout(()=>{ btn.textContent='Salvar'; }, 1500);
+      if(id===state.perfil.id){ await carregarPerfil(); }
+    };
+  });
+}
+
+init();
+</script>
+</body>
+</html>

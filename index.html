@@ -128,12 +128,11 @@
   .checklist input[type=checkbox]{width:18px;height:18px;margin-top:2px;flex-shrink:0;}
   .concluida{text-decoration:line-through;color:var(--cinza);}
   footer{text-align:center;color:var(--cinza);font-size:11px;padding:16px;}
-  /* MARCA / LOGO */
+  /* MARCA / LOGO (arquivo oficial da Nutricamp) */
   .marca{display:flex;align-items:center;gap:10px;}
   .logo-badge{width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
-  .logo-badge svg{width:100%;height:100%;display:block;}
-  .logo-badge.grande{width:60px;height:60px;margin:0 auto 14px;}
-  .logo-nutri-placeholder{border:1px dashed var(--cinza-claro);border-radius:8px;padding:10px 6px;margin-bottom:16px;color:var(--cinza);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;font-weight:700;}
+  .logo-badge img{width:100%;height:100%;display:block;object-fit:contain;}
+  .logo-login{display:block;width:100%;max-width:220px;height:auto;margin:0 auto 14px;}
   /* AGENDA - LAYOUT CALENDARIO */
   .agenda-layout{display:flex;gap:18px;align-items:flex-start;}
   .agenda-main{flex:1;min-width:0;}
@@ -274,24 +273,9 @@ let state = {
 
 const $app = document.getElementById('app');
 
-// Marca provisória inspirada no logo enviado (N + C entrelaçados, gradiente
-// amarelo->laranja->vermelho). Assim que o arquivo oficial do logo chegar
-// (PNG/SVG em anexo, com fundo transparente), é só trocar este SVG por
-// <img src="...">.
-const LOGO_SVG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <defs>
-    <linearGradient id="gradC" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f5811f"/>
-      <stop offset="100%" stop-color="#e6432c"/>
-    </linearGradient>
-    <linearGradient id="gradN" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffe066"/>
-      <stop offset="100%" stop-color="#f5811f"/>
-    </linearGradient>
-  </defs>
-  <path d="M78 25 A38 38 0 1 0 78 75" fill="none" stroke="url(#gradC)" stroke-width="16" stroke-linecap="round"/>
-  <path d="M18 12 L46 12 L84 68 L84 88 L56 88 L18 32 Z" fill="url(#gradN)" opacity="0.92"/>
-</svg>`;
+// Marca oficial da Nutricamp: arquivos reais em /logo-nutricamp-mark.png
+// (monograma NC, usado no ícone do app e nos badges compactos) e
+// /logo-nutricamp-completo.png (monograma + "NUTRICAMP", usado na tela de login).
 
 function tagStatus(s){ return `<span class="tag ${s}">${s}</span>`; }
 function fmtData(d){ if(!d) return ''; const [y,m,day]=d.split('-'); return `${day}/${m}/${y}`; }
@@ -345,8 +329,7 @@ function renderLogin(erro){
   $app.innerHTML = `
     <div class="login-wrap">
       <div class="login-box">
-        <div class="logo-nutri-placeholder">Logo Nutricamp (oficial)</div>
-        <div class="logo-badge grande">${LOGO_SVG}</div>
+        <img src="/logo-nutricamp-completo.png" alt="Nutricamp" class="logo-login">
         <h1>FOLLOW UP NUTRICAMP</h1>
         <p>Agenda de visitas, pendências e recados</p>
         <input type="text" id="email" placeholder="E-mail" autocomplete="username">
@@ -567,7 +550,7 @@ function renderApp(){
     <div class="shell">
       <aside class="sidebar">
         <div class="sidebar-topo">
-          <div class="logo-badge">${LOGO_SVG}</div>
+          <div class="logo-badge"><img src="/logo-nutricamp-mark.png" alt="Nutricamp"></div>
           <div class="titulo-side">FOLLOW UP NUTRICAMP<span>${ehGestor ? 'Painel de gestão' : 'Meu espaço de vendas'}</span></div>
         </div>
         <nav class="sidebar-nav">
